@@ -1,0 +1,29 @@
+name: zkweb
+
+services:
+  api:
+    build: backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/zkweb.db
+    volumes:
+      - zkweb-data:/data
+    healthcheck:
+      test: [CMD, .venv/bin/python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+
+  web:
+    build: frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  zkweb-data:
