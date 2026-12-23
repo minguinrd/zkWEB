@@ -31,7 +31,16 @@ export type DeviceUser = {
 
 export type Person = { user_id: string; name: string }
 
-export type Punch = Person & { timestamp: string; status: number; punch: number }
+export type Punch = Person & { timestamp: string; state: string | null }
+
+/** One person's day. last and hours are null when there was only an arrival. */
+export type DailyRow = Person & {
+  date: string
+  first: string
+  last: string | null
+  hours: string | null
+  times: string
+}
 
 export class ApiError extends Error {
   status: number

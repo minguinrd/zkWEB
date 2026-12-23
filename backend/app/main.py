@@ -1,7 +1,5 @@
 import asyncio
-import csv
 import hmac
-import io
 import logging
 import sqlite3
 from collections.abc import Iterator
@@ -10,10 +8,11 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.sessions import SessionMiddleware
 
+from app import reports
 from app.backup import backup_loop, last_backup
 from app.config import Settings, load_settings
 from app.db import connect_db
@@ -177,45 +176,66 @@ def punch_filter(
 
 PunchFilter = Annotated[tuple[str, list[str]], Depends(punch_filter)]
 
-# Only fixed SQL fragments are formatted in; every value is a bound parameter.
-PUNCHES = """
-SELECT p.user_id, coalesce(n.name, '') AS name, p.timestamp, p.status, p.punch
-FROM punches p LEFT JOIN people n USING (user_id)
-WHERE {} ORDER BY p.timestamp DESC, p.user_id
-"""
+Page = Annotated[int, Query(ge=1, le=10**9)]
+
+
+def fetch_page(db: sqlite3.Connection, sql: str, filters: tuple, page: int) -> tuple[list, int]:
+    where, params = filters
+    query = sql.format(where)
+    rows = db.execute(f"{query} LIMIT ? OFFSET ?", [*params, PAGE_SIZE, (page - 1) * PAGE_SIZE])
+    total = db.execute(f"SELECT count(*) FROM ({query})", params).fetchone()[0]
+    return rows.fetchall(), total
 
 
 @private.get("/punches")
-def punches(db: Db, filters: PunchFilter, page: Annotated[int, Query(ge=1, le=10**9)] = 1) -> dict:
-    where, params = filters
-    rows = db.execute(
-        PUNCHES.format(where) + "LIMIT ? OFFSET ?", [*params, PAGE_SIZE, (page - 1) * PAGE_SIZE]
-    )
-    items = [dict(r) for r in rows]
-    total = db.execute(f"SELECT count(*) FROM punches p WHERE {where}", params).fetchone()[0]
+def punches(db: Db, filters: PunchFilter, page: Page = 1) -> dict:
+    rows, total = fetch_page(db, reports.PUNCHES, filters, page)
+    keys = ("user_id", "name", "timestamp")
+    items = [{k: r[k] for k in keys} | {"state": reports.state(r["punch"])} for r in rows]
     return {"items": items, "total": total}
 
 
-def csv_safe(text: str) -> str:
-    """Stop spreadsheets from running a name as a formula."""
-    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+@private.get("/daily")
+def daily(db: Db, filters: PunchFilter, page: Page = 1) -> dict:
+    rows, total = fetch_page(db, reports.DAILY, filters, page)
+    keys = ("user_id", "name", "date", "first", "last", "hours", "times")
+    items = [
+        {k: reports.text(v) or None for k, v in zip(keys, reports.daily_row(r), strict=True)}
+        for r in rows
+    ]
+    return {"items": items, "total": total}
 
 
-@private.get("/punches.csv")
-def punches_csv(db: Db, filters: PunchFilter) -> Response:
+REPORTS = {
+    "punches": ("Punches", reports.PUNCHES, reports.PUNCH_COLUMNS, reports.punch_row, "%H:%M:%S"),
+    "daily": ("Daily attendance", reports.DAILY, reports.DAILY_COLUMNS, reports.daily_row, "%H:%M"),
+}
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@private.get("/{report}.{ext}")
+def export(
+    report: Literal["punches", "daily"],
+    ext: Literal["csv", "xlsx", "html"],
+    db: Db,
+    filters: PunchFilter,
+    from_: Annotated[date | None, Query(alias="from")] = None,
+    to: date | None = None,
+) -> Response:
+    title, sql, columns, to_row, clock = REPORTS[report]
     where, params = filters
-    out = io.StringIO()
-    out.write("\ufeff")  # without it Excel garbles accented names
-    writer = csv.writer(out)
-    writer.writerow(["user_id", "name", "timestamp", "status", "punch"])
-    for r in db.execute(PUNCHES.format(where), params):
-        writer.writerow(
-            [csv_safe(r["user_id"]), csv_safe(r["name"]), r["timestamp"], r["status"], r["punch"]]
-        )
+    rows = [to_row(r) for r in db.execute(sql.format(where), params)]
+    period = [f"{word} {day}" for word, day in (("from", from_), ("to", to)) if day]
+    if ext == "html":
+        if len(rows) > reports.PRINT_LIMIT:
+            return HTMLResponse(reports.too_long_html(title, len(rows)), 422)
+        subtitle = f"{' '.join(period) or 'All dates'} · {len(rows):,} rows"
+        return HTMLResponse(reports.to_html(title, subtitle, columns, rows, clock))
+    name = "_".join([report, *(p.replace(" ", "-") for p in period)])
     return Response(
-        out.getvalue(),
-        media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="punches.csv"'},
+        reports.to_csv(columns, rows, clock) if ext == "csv" else reports.to_xlsx(columns, rows),
+        media_type="text/csv" if ext == "csv" else XLSX,
+        headers={"Content-Disposition": f'attachment; filename="{name}.{ext}"'},
     )
 
 

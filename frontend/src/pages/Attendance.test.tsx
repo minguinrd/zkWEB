@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import { mockApi, renderPage } from '@/test/render'
 import { Attendance } from './Attendance'
 
-const punch = { user_id: '2', name: 'Luis Peña', timestamp: '2026-01-05T23:59:00', status: 1, punch: 0 }
+const punch = { user_id: '2', name: 'Luis Peña', timestamp: '2026-01-05T23:59:00', state: null }
 
 test('filters from the URL reach the list and the export', async () => {
   const calls = mockApi({
@@ -36,9 +36,9 @@ test('changing a filter goes back to page 1', async () => {
 test('a punch without a state shows a dash', async () => {
   mockApi({
     'GET /api/people': [],
-    'GET /api/punches': { items: [{ ...punch, punch: 255 }], total: 1 },
+    'GET /api/punches': { items: [punch, { ...punch, user_id: '3', state: 'Check-out' }], total: 2 },
   })
   renderPage(<Attendance />)
   expect(await screen.findByRole('cell', { name: '—' })).toBeVisible()
-  expect(screen.queryByText('Code 255')).toBeNull()
+  expect(screen.getByRole('cell', { name: 'Check-out' })).toBeVisible()
 })

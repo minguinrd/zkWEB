@@ -18,6 +18,7 @@ PROTECTED = [
     ("GET", "/api/people"),
     ("GET", "/api/punches"),
     ("GET", "/api/punches.csv"),
+    ("GET", "/api/daily"),
     ("POST", "/api/device/time"),
     ("POST", "/api/device/restart"),
     ("POST", "/api/device/clear-punches"),

@@ -49,6 +49,11 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
 - History is keyed by `user_id`, so an ID in `people` cannot be reused under another name.
 - `backend/app/backup.py` writes one database copy a day and never deletes old copies if the history
   shrank.
+- `backend/app/reports.py` holds the punch list and daily report: SQL, rows and exports (CSV, Excel,
+  printable HTML). `PunchList.tsx` is the shared page for both; add a report by adding to `REPORTS`
+  in `main.py`.
+- Most days in the real data have a single punch and nobody presses the state keys, so do not treat
+  one punch as an error.
 - Timestamps are the device's local time, stored as naive ISO text. Never convert time zones.
 - Frontend: failed actions show a toast through the `MutationCache` in `src/Providers.tsx`;
   dialogs set `meta: { inlineError: true }` and show the error themselves. `src/components/ui/` is

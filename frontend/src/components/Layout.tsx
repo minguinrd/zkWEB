@@ -8,6 +8,7 @@ const LINKS = [
   { to: '/', label: 'Dashboard' },
   { to: '/users', label: 'Users' },
   { to: '/attendance', label: 'Attendance' },
+  { to: '/reports', label: 'Reports' },
   { to: '/device', label: 'Device' },
 ]
 

@@ -35,6 +35,15 @@ clean with `docker compose down -v`, which **deletes all stored history**.
   `docker compose logs api`. Clearing the K20 removes it for good.
 - "State on device" is the state key pressed on the K20, or "—" if none was.
 
+## Reports and exports
+
+**Reports** shows one row per person and day: first punch, last punch, the time between them (breaks
+included) and every punch. If all of a day's punches fall within 5 minutes, they count as one arrival,
+so the last punch and hours stay blank. A shift that crosses midnight appears as two days.
+
+**Attendance** and **Reports** both export what the filters select to Excel, CSV, or a printable page
+that your browser can save as PDF (up to 10,000 rows).
+
 ## Backups
 
 The app writes one backup a day to `BACKUP_DIR` (default `./backups`) and keeps the last 30. The
