@@ -73,20 +73,20 @@ def test_daily_excel_has_real_dates_times_and_durations(client, history):
         in (response.headers["content-disposition"])
     )
     rows = list(load_workbook(io.BytesIO(response.content)).active.iter_rows(values_only=True))
-    assert rows[0] == ("ID", "Name", "Date", "First", "Last", "Hours", "All punches")
-    assert rows[1][:2] == (8, "=1+1")  # text, not a formula
+    assert rows[0] == ("Name", "Date", "First", "Last", "Hours", "All punches")
+    assert rows[1][0] == "=1+1"  # text, not a formula
     luis = rows[2]
-    assert luis[2].date() == date(2026, 1, 5)
-    assert (luis[3], luis[4]) == (time(7, 58), time(16, 3))
-    assert luis[5] in (time(8, 5), timedelta(hours=8, minutes=5))
+    assert luis[1].date() == date(2026, 1, 5)
+    assert (luis[2], luis[3]) == (time(7, 58), time(16, 3))
+    assert luis[4] in (time(8, 5), timedelta(hours=8, minutes=5))
 
 
 def test_daily_csv(client, history):
     text = client.get("/api/daily.csv").content.decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(text)))
-    assert rows[2][1] == "'=1+1"
+    assert rows[2][0] == "'=1+1"
     assert rows[3] == [
-        "7", "Luis Peña", "2026-01-05", "7:58 AM", "4:03 PM", "8:05", "7:58 AM, 12:01 PM, 4:03 PM"
+        "Luis Peña", "2026-01-05", "7:58 AM", "4:03 PM", "8:05", "7:58 AM, 12:01 PM, 4:03 PM"
     ]  # fmt: skip
 
 
@@ -130,6 +130,21 @@ def test_midnight_and_noon():
 
 def test_excel_shows_am_pm_but_keeps_real_times(client, history):
     book = load_workbook(io.BytesIO(client.get("/api/daily.xlsx").content))
-    cell = next(r for r in book.active.iter_rows() if r[1].value == "Luis Peña")[3]
+    cell = next(r for r in book.active.iter_rows() if r[0].value == "Luis Peña")[2]
     assert cell.value == time(7, 58)
     assert cell.number_format == "h:mm:ss AM/PM"
+
+
+def test_daily_report_shows_the_id_of_someone_without_a_name(client, db):
+    db.execute("INSERT INTO people VALUES ('77', '')")
+    for user_id in ("77", "78"):
+        db.execute("INSERT INTO punches VALUES (?, '2026-01-05T08:00:00', 1, 255)", (user_id,))
+    db.commit()
+    names = [d["name"] for d in client.get("/api/daily").json()["items"]]
+    assert names == ["ID 77", "ID 78"]
+
+
+def test_punches_excel_keeps_ids_as_numbers(client, history):
+    book = load_workbook(io.BytesIO(client.get("/api/punches.xlsx").content))
+    assert book.active["A2"].value == 9
+    assert book.active.column_dimensions["B"].width > 20

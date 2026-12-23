@@ -129,7 +129,6 @@ def test_exports_and_states(spanish, db):
     book = openpyxl.load_workbook(io.BytesIO(spanish.get("/api/daily.xlsx").content))
     header = [c.value for c in book.active[1]]
     assert header == [
-        "ID",
         "Nombre",
         "Fecha",
         "Primero",

@@ -17,7 +17,8 @@ FROM punches p LEFT JOIN people n USING (user_id)
 WHERE {} ORDER BY p.timestamp DESC, p.user_id
 """
 DAILY = """
-SELECT p.user_id, coalesce(n.name, '') AS name, substr(p.timestamp, 1, 10) AS day,
+SELECT p.user_id, coalesce(nullif(n.name, ''), 'ID ' || p.user_id) AS name,
+    substr(p.timestamp, 1, 10) AS day,
     min(p.timestamp) AS first, max(p.timestamp) AS last,
     group_concat(substr(p.timestamp, 12, 5), ', ' ORDER BY p.timestamp) AS times
 FROM punches p LEFT JOIN people n USING (user_id)
@@ -36,7 +37,7 @@ SAME_ARRIVAL = timedelta(minutes=5)
 PRINT_LIMIT = 10_000
 
 PUNCH_COLUMNS = ["ID", "Name", "Date", "Time", "State", "Verify code"]
-DAILY_COLUMNS = ["ID", "Name", "Date", "First", "Last", "Hours", "All punches"]
+DAILY_COLUMNS = ["Name", "Date", "First", "Last", "Hours", "All punches"]
 
 
 def state(code: int) -> str | None:
@@ -55,7 +56,6 @@ def daily_row(r: sqlite3.Row) -> list[Any]:
     first, last = (datetime.fromisoformat(r[k]).replace(second=0) for k in ("first", "last"))
     left = last - first >= SAME_ARRIVAL
     return [
-        r["user_id"],
         r["name"],
         first.date(),
         first.time(),
@@ -95,6 +95,7 @@ def to_xlsx(columns: list[str], rows: Iterable[list[Any]]) -> bytes:
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True})
     sheet = book.add_worksheet()
+    has_id = columns[0] == "ID"  # the same word in Spanish
     formats = {
         date: book.add_format({"num_format": "yyyy-mm-dd"}),
         time: book.add_format({"num_format": "h:mm:ss AM/PM"}),
@@ -106,7 +107,7 @@ def to_xlsx(columns: list[str], rows: Iterable[list[Any]]) -> bytes:
         for column, value in enumerate(row):
             if type(value) in formats:
                 sheet.write_datetime(last, column, value, formats[type(value)])
-            elif column == 0 and value.isdecimal() and str(int(value)) == value:
+            elif has_id and column == 0 and value.isdecimal() and str(int(value)) == value:
                 sheet.write_number(last, column, int(value))  # so that IDs sort as numbers
             elif isinstance(value, str):
                 sheet.write_string(last, column, value)  # never as a formula
@@ -115,7 +116,7 @@ def to_xlsx(columns: list[str], rows: Iterable[list[Any]]) -> bytes:
     sheet.freeze_panes(1, 0)
     sheet.autofilter(0, 0, last, len(columns) - 1)
     sheet.set_column(0, len(columns) - 1, 12)
-    sheet.set_column(1, 1, 28)
+    sheet.set_column(int(has_id), int(has_id), 28)  # the name
     book.close()
     return out.getvalue()
 

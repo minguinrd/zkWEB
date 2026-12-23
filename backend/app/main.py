@@ -321,9 +321,10 @@ def punches(db: Db, t: T, filters: PunchFilter, page: Page = 1) -> dict:
 @private.get("/daily")
 def daily(db: Db, filters: PunchFilter, page: Page = 1) -> dict:
     rows, total = fetch_page(db, reports.DAILY, filters, page)
-    keys = ("user_id", "name", "date", "first", "last", "hours", "times")
+    keys = ("name", "date", "first", "last", "hours", "times")
     items = [
-        {k: reports.text(v) or None for k, v in zip(keys, reports.daily_row(r), strict=True)}
+        {"user_id": r["user_id"]}
+        | {k: reports.text(v) or None for k, v in zip(keys, reports.daily_row(r), strict=True)}
         for r in rows
     ]
     return {"items": items, "total": total}
