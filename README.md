@@ -28,13 +28,25 @@ clean with `docker compose down -v`, which **deletes all stored history**.
 - A deleted person's ID cannot be given to someone else here, because their old punches would change
   owner. The terminal's own keypad does not prevent this, so avoid reusing IDs there too.
 - Editing a user saves them as a normal user or an administrator. The K20's other roles are lost.
-- "State on device" is what the K20 recorded. If people never press the state keys, it may always
-  say the same thing.
+- The Dashboard warns when the K20's punch memory is 80% full.
+- A punch whose date is impossible (such as February 30) is skipped and noted in
+  `docker compose logs api`. Clearing the K20 removes it for good.
+- "State on device" is the state key pressed on the K20, or "—" if none was.
 
-## Back up
+## Backups
+
+The app writes one backup a day to `BACKUP_DIR` (default `./backups`) and keeps the last 30. The
+Dashboard warns if they stop. A backup on the same disk does not survive that disk failing, so
+point `BACKUP_DIR` at another disk or copy the files elsewhere. They contain names and attendance
+but no PINs or fingerprints. If the history ever shrinks, old backups are no longer deleted.
+
+To restore one (this replaces the current history):
 
 ```sh
-docker compose exec api .venv/bin/python -c "import sqlite3; sqlite3.connect('/data/zkweb.db').execute(\"VACUUM INTO '/data/backup.db'\")"
-docker compose cp api:/data/backup.db ./zkweb-backup.db
-docker compose exec api rm /data/backup.db
+docker compose stop api
+docker compose run --rm --no-deps -T --entrypoint sh api -c \
+  'rm -f /data/zkweb.db-wal /data/zkweb.db-shm && cp /backups/zkweb-2026-01-31.db /data/zkweb.db'
+docker compose up -d
 ```
+
+`docker compose down -v` deletes the stored history. Backups are not touched.

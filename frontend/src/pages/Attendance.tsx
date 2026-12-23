@@ -24,7 +24,7 @@ import {
 import { api, type Person, type Punch, showTime } from '@/lib/api'
 
 const PAGE_SIZE = 50
-// The K20 records the state chosen on its keypad; many sites never change it from check-in.
+// Chosen on the K20's keypad; it records 255 when nobody chooses one.
 const STATES = ['Check-in', 'Check-out', 'Break out', 'Break in', 'Overtime in', 'Overtime out']
 
 export function Attendance() {
@@ -138,7 +138,7 @@ export function Attendance() {
                   <TableCell>{showTime(p.timestamp)}</TableCell>
                   <TableCell>{p.name || '—'}</TableCell>
                   <TableCell>{p.user_id}</TableCell>
-                  <TableCell>{STATES[p.punch] ?? `Code ${p.punch}`}</TableCell>
+                  <TableCell>{p.punch === 255 ? '—' : (STATES[p.punch] ?? `Code ${p.punch}`)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

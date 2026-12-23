@@ -71,12 +71,13 @@ class K20:
         self._lock = Lock()
 
     @contextmanager
-    def session(self, lock_terminal: bool = False) -> Iterator[Any]:
+    def session(self, lock_terminal: bool = False, wait: float | None = None) -> Iterator[Any]:
         """Open the only connection to the device; other callers wait their turn.
 
-        lock_terminal stops people from punching until the session ends.
+        lock_terminal stops people from punching until the session ends. wait overrides how many
+        seconds to queue for the device.
         """
-        if not self._lock.acquire(timeout=self._lock_timeout):
+        if not self._lock.acquire(timeout=self._lock_timeout if wait is None else wait):
             raise DeviceBusy("The K20 is busy with another operation. Try again shortly.")
         try:
             try:
@@ -117,16 +118,18 @@ class K20:
         except PYZK_ERRORS:
             log.error("The K20 may still be locked; the next sync will unlock it", exc_info=True)
 
-    def info(self) -> dict:
-        with self.session() as conn:
+    def info(self, wait: float | None = None) -> dict:
+        with self.session(wait=wait) as conn:
+            time = conn.get_time()
             conn.read_sizes()
             return {
                 "name": conn.get_device_name(),
                 "serial": conn.get_serialnumber(),
                 "firmware": conn.get_firmware_version(),
-                "time": conn.get_time().isoformat(),
+                "time": time.isoformat() if time else None,
                 "users": conn.users,
                 "punches": conn.records,
+                "punch_capacity": conn.rec_cap,
                 "fingers": conn.fingers,
             }
 
@@ -144,6 +147,8 @@ class K20:
                 "card": u.card,
                 "is_admin": u.privilege == USER_ADMIN,
                 "has_pin": bool(u.password),
+                # set_user() can only write the two roles above.
+                "other_role": u.privilege not in (USER_ADMIN, USER_DEFAULT),
                 "fingers": sorted(fingers.get(u.uid, [])),
             }
             for u in users

@@ -74,3 +74,8 @@ def test_unreadable_user_list_never_overwrites_someone(k20, fake, monkeypatch):
     with pytest.raises(DeviceError, match="0 of 3"):
         k20.create_user("50", name="Eva", card=0, pin="", is_admin=False)
     assert fake._users == before
+
+
+def test_roles_the_app_cannot_keep_are_flagged(k20, fake):
+    fake._users[2].privilege = 2  # enroller
+    assert [u["other_role"] for u in k20.list_users()] == [False, False, True]

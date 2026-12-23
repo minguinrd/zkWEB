@@ -11,6 +11,7 @@ const luis = {
   is_admin: false,
   has_pin: true,
   fingers: [6],
+  other_role: false,
 }
 
 test('saving with the PIN untouched keeps the current PIN', async () => {
@@ -71,4 +72,26 @@ test('shows which fingerprints are enrolled', async () => {
   renderPage(<Users />)
   expect(await screen.findByText('No. 0, 6')).toBeVisible()
   expect(screen.getByText('None')).toBeVisible()
+})
+
+test('search ignores accents and also matches the ID', async () => {
+  mockApi({ 'GET /api/users': [luis, { ...luis, user_id: '45', name: 'Ana' }] })
+  renderPage(<Users />)
+  const search = await screen.findByRole('searchbox', { name: 'Search users' })
+  await userEvent.type(search, 'pena')
+  expect(screen.getByText('Luis Peña')).toBeVisible()
+  expect(screen.queryByText('Ana')).toBeNull()
+  await userEvent.clear(search)
+  await userEvent.type(search, '45')
+  expect(screen.getByText('Ana')).toBeVisible()
+  expect(screen.queryByText('Luis Peña')).toBeNull()
+  await userEvent.type(search, 'zzz')
+  expect(screen.getByText('No users match.')).toBeVisible()
+})
+
+test('editing warns when a special role would be lost', async () => {
+  mockApi({ 'GET /api/users': [{ ...luis, other_role: true }] })
+  renderPage(<Users />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit Luis Peña' }))
+  expect(await screen.findByText(/special role on the K20/)).toBeVisible()
 })

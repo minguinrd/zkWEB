@@ -4,12 +4,16 @@ export type Status = {
     name: string
     serial: string
     firmware: string
-    time: string
+    time: string | null
     users: number
     punches: number
+    punch_capacity: number
     fingers: number
   } | null
+  busy: boolean
   error: string | null
+  last_backup: string | null
+  backup_overdue: boolean
   stored_punches: number
   last_success: string | null
   last_error: string | null
@@ -21,6 +25,7 @@ export type DeviceUser = {
   card: number
   is_admin: boolean
   has_pin: boolean
+  other_role: boolean
   fingers: number[]
 }
 

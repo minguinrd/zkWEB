@@ -15,6 +15,7 @@ def settings(tmp_path):
         session_secret="x" * 32,
         fake_device=True,
         db_path=str(tmp_path / "test.db"),
+        backup_path=str(tmp_path / "backups"),
     )
 
 

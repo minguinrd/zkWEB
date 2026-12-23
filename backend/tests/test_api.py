@@ -1,8 +1,10 @@
 import time
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.backup import backup
 from app.main import create_app
 
 PROTECTED = [
@@ -167,3 +169,20 @@ def test_deleted_persons_id_cannot_go_to_someone_else(client):
     assert response.status_code == 409
     assert "Eva" in response.json()["detail"]
     assert client.post("/api/users", json=EVA | {"name": "eva"}).status_code == 201
+
+
+def test_status_reports_memory_and_backup(client, tmp_path, settings):
+    status = client.get("/api/status").json()
+    assert status["device"]["punch_capacity"] == 50000
+    assert (status["last_backup"], status["backup_overdue"]) == (None, True)
+    (tmp_path / "backups").mkdir()
+    backup(settings, date.today())
+    status = client.get("/api/status").json()
+    assert (status["last_backup"], status["backup_overdue"]) == (date.today().isoformat(), False)
+
+
+def test_busy_is_not_reported_as_offline(client, k20, monkeypatch):
+    monkeypatch.setattr("app.main.STATUS_WAIT", 0.05)
+    with k20.session():
+        status = client.get("/api/status").json()
+    assert (status["online"], status["busy"]) == (False, True)

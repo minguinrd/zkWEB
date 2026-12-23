@@ -29,6 +29,8 @@ function Facts({ title, facts }: { title: string; facts: [string, string | numbe
   )
 }
 
+const FULL_WARNING = 80
+
 export function Dashboard() {
   const queryClient = useQueryClient()
   const status = useQuery({
@@ -43,6 +45,9 @@ export function Dashboard() {
     onSettled: () => queryClient.invalidateQueries(),
   })
   const { data } = status
+  const used = data?.device
+    ? Math.round((100 * data.device.punches) / data.device.punch_capacity)
+    : 0
 
   return (
     <>
@@ -56,8 +61,8 @@ export function Dashboard() {
       {data && (
         <>
           <div>
-            <Badge variant={data.online ? 'default' : 'destructive'}>
-              {data.online ? 'Online' : 'Offline'}
+            <Badge variant={data.online ? 'default' : data.busy ? 'secondary' : 'destructive'}>
+              {data.online ? 'Online' : data.busy ? 'Busy' : 'Offline'}
             </Badge>
           </div>
           {data.error && (
@@ -72,12 +77,30 @@ export function Dashboard() {
               <AlertDescription>{data.last_error}</AlertDescription>
             </Alert>
           )}
+          {used >= FULL_WARNING && (
+            <Alert variant="destructive">
+              <AlertTitle>The K20 is {used}% full</AlertTitle>
+              <AlertDescription>
+                Once it is full it may stop recording punches. Check that there is a recent backup,
+                then clear the punches on the Device page.
+              </AlertDescription>
+            </Alert>
+          )}
+          {data.backup_overdue && (
+            <Alert variant="destructive">
+              <AlertTitle>Backups are not running</AlertTitle>
+              <AlertDescription>
+                Check that the backup folder exists and that the app can write to it.
+              </AlertDescription>
+            </Alert>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <Facts
               title="History"
               facts={[
                 ['Stored punches', data.stored_punches],
                 ['Last sync', showTime(data.last_success)],
+                ['Last backup', data.last_backup ?? 'Never'],
               ]}
             />
             {data.device && (
@@ -87,9 +110,12 @@ export function Dashboard() {
                   ['Name', data.device.name],
                   ['Serial number', data.device.serial],
                   ['Firmware', data.device.firmware],
-                  ['Clock', showTime(data.device.time)],
+                  ['Clock', data.device.time ? showTime(data.device.time) : 'Unknown'],
                   ['Users', data.device.users],
-                  ['Punches on device', data.device.punches],
+                  [
+                    'Punches on device',
+                    `${data.device.punches} of ${data.device.punch_capacity} (${used}%)`,
+                  ],
                   ['Fingerprints', data.device.fingers],
                 ]}
               />

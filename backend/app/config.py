@@ -11,6 +11,7 @@ class Settings:
     device_comm_key: int = 0
     fake_device: bool = False
     db_path: str = "/data/zkweb.db"
+    backup_path: str = "/backups"
     sync_minutes: int = 5
 
     def __post_init__(self):
@@ -34,5 +35,6 @@ def load_settings() -> Settings:
         device_comm_key=int(env("DEVICE_COMM_KEY") or 0),
         fake_device=env("FAKE_DEVICE", "0") == "1",
         db_path=env("DB_PATH") or "/data/zkweb.db",
+        backup_path=env("BACKUP_PATH") or "/backups",
         sync_minutes=int(env("SYNC_MINUTES") or 5),
     )

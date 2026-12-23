@@ -6,7 +6,7 @@ import logging
 import sqlite3
 from collections.abc import Iterator
 from contextlib import asynccontextmanager, closing, suppress
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
@@ -14,12 +14,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.backup import backup_loop, last_backup
 from app.config import Settings, load_settings
 from app.db import connect_db
-from app.device import K20, DeviceError, InvalidUser, UserExists, UserNotFound, make_k20
+from app.device import K20, DeviceBusy, DeviceError, InvalidUser, UserExists, UserNotFound, make_k20
 from app.sync import clear_punches, sync, sync_loop
 
 PAGE_SIZE = 50
+STATUS_WAIT = 2  # seconds the dashboard waits for a busy K20
 
 # Handlers are plain functions so blocking device and database calls run in the thread pool.
 
@@ -93,17 +95,23 @@ def me() -> None:
 
 
 @private.get("/status")
-def status(k20: Device, db: Db) -> dict:
-    device, error = None, None
+def status(request: Request, k20: Device, db: Db) -> dict:
+    device, error, busy = None, None, False
     try:
-        device = k20.info()
+        device = k20.info(wait=STATUS_WAIT)
+    except DeviceBusy:
+        busy = True
     except DeviceError as exc:
         error = str(exc)
     state = db.execute("SELECT last_success, last_error FROM sync_state").fetchone()
+    backed_up = last_backup(request.app.state.settings)
     return {
         "online": device is not None,
         "device": device,
+        "busy": busy,
         "error": error,
+        "last_backup": backed_up,
+        "backup_overdue": not backed_up or date.today() - backed_up > timedelta(days=1),
         "stored_punches": db.execute("SELECT count(*) FROM punches").fetchone()[0],
         **dict(state),
     }
@@ -236,11 +244,15 @@ def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        task = asyncio.create_task(sync_loop(device, settings))
+        tasks = [
+            asyncio.create_task(sync_loop(device, settings)),
+            asyncio.create_task(backup_loop(settings)),
+        ]
         yield
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        for task in tasks:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
     app = FastAPI(title="zkWEB", lifespan=lifespan)
     app.state.settings = settings

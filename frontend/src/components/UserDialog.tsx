@@ -110,6 +110,11 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
         <Checkbox id="user-admin" checked={isAdmin} onCheckedChange={setIsAdmin} />
         <Label htmlFor="user-admin">Device administrator</Label>
       </div>
+      {user?.other_role && (
+        <p className="text-sm text-muted-foreground">
+          This person has a special role on the K20. Saving replaces it with user or administrator.
+        </p>
+      )}
       {save.error && (
         <p role="alert" className="text-sm text-destructive">
           {save.error.message}

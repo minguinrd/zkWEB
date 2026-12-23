@@ -95,3 +95,10 @@ def test_loop_survives_errors_and_syncs_again(k20, settings, db, monkeypatch):
     monkeypatch.setattr(module, "sync", flaky)
     asyncio.run(asyncio.wait_for(run(), 5))
     assert len(runs) >= 3
+
+
+def test_blank_name_on_device_keeps_the_stored_name(k20, fake, db):
+    sync(k20, db)
+    fake.set_user(uid=1, name="NN-1", user_id="1")  # what pyzk returns for a blank name
+    sync(k20, db)
+    assert db.execute("SELECT name FROM people WHERE user_id='1'").fetchone()[0] == "Ana Torres"

@@ -45,6 +45,8 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   it offers a method pyzk does not have. `tests/terminal.py` is a scripted TCP terminal for testing
   the real client and network failures.
 - History is keyed by `user_id`, so an ID in `people` cannot be reused under another name.
+- `backend/app/backup.py` writes one database copy a day and never deletes old copies if the history
+  shrank.
 - Timestamps are the device's local time, stored as naive ISO text. Never convert time zones.
 - Frontend: failed actions show a toast through the `MutationCache` in `src/Providers.tsx`;
   dialogs set `meta: { inlineError: true }` and show the error themselves. `src/components/ui/` is
@@ -61,5 +63,4 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
 - 8-byte attendance records hold no person ID; pyzk guesses it from the current user list, so punches
   of deleted users can go to someone else. `K20Client` refuses this format.
 
-Not yet checked on a real K20: which record format it uses. If it is 8 bytes, sync will fail with
-"unsupported punch format" and needs a stored history of slot (`uid`) to `user_id`.
+The real K20 in use syncs correctly, so it does not use 8-byte records.

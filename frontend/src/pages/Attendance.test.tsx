@@ -32,3 +32,13 @@ test('changing a filter goes back to page 1', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }))
   await waitFor(() => expect(calls.some((c) => c.path === '/api/punches?')).toBe(true))
 })
+
+test('a punch without a state shows a dash', async () => {
+  mockApi({
+    'GET /api/people': [],
+    'GET /api/punches': { items: [{ ...punch, punch: 255 }], total: 1 },
+  })
+  renderPage(<Attendance />)
+  expect(await screen.findByRole('cell', { name: '—' })).toBeVisible()
+  expect(screen.queryByText('Code 255')).toBeNull()
+})

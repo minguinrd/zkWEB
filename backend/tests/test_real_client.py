@@ -91,3 +91,11 @@ def test_unreachable_terminal_gives_a_useful_message(make):
     terminal.close()
     with pytest.raises(DeviceError, match="Could not connect to the K20.*DEVICE_IP"):
         k20.info()
+
+
+def test_impossible_date_does_not_block_the_rest(make, db):
+    terminal, k20 = make()
+    february_30 = ((26 * 12 + 1) * 31 + 29) * 86400
+    terminal.punches.append((1, february_30))
+    assert sync(k20, db) == 4
+    assert len(stored(db)) == 4

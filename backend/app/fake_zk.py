@@ -47,6 +47,7 @@ class FakeZK:
         self.users = len(self._users)
         self.fingers = len(self._fingers)
         self.records = len(self._punches)
+        self.rec_cap = 50000
         return True
 
     def get_device_name(self):

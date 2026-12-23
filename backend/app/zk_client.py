@@ -25,6 +25,13 @@ class K20Client(ZK):
                 raise ZKErrorResponse(f"unsupported punch format ({record_size:g}-byte records)")
         return data, size
 
+    # Overrides pyzk's private method, where one impossible date makes the whole log unreadable.
+    def _ZK__decode_time(self, t):  # noqa: N802
+        try:
+            return super()._ZK__decode_time(t)
+        except ValueError:
+            return None
+
     # Overrides pyzk's private method, which loops forever once the terminal hangs up.
     def _ZK__recieve_raw_data(self, size):  # noqa: N802
         data = b""
