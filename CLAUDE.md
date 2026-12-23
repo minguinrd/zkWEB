@@ -31,6 +31,10 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
 - `K20` in `backend/app/device.py` is the only way to reach the terminal. `session()` takes a
   process-wide lock, opens a new pyzk connection, and turns pyzk failures into `DeviceError`
   (HTTP 503). The lock is in memory, so uvicorn must run with one worker.
+- `K20Client` in `backend/app/zk_client.py` is pyzk with fixes for replies it mishandles. It overrides
+  a private pyzk method, so keep pyzk pinned to 0.9.
+- `session(lock_terminal=True)` stops people from punching, and unlocks on exit even if the
+  connection died.
 - `backend/app/sync.py` copies punches into SQLite, from a background loop and from "Sync now".
   Attendance pages read only SQLite, so they work with the K20 offline. The Users page reads the
   device live.
@@ -38,7 +42,9 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   of punches read equals the number the device reports. Keep that order.
 - `people` rows are never deleted: they give names to the punches of deleted users.
 - `FakeZK` mirrors the pyzk methods in use. Tests run the real `K20` against it. A test fails if
-  it offers a method pyzk does not have.
+  it offers a method pyzk does not have. `tests/terminal.py` is a scripted TCP terminal for testing
+  the real client and network failures.
+- History is keyed by `user_id`, so an ID in `people` cannot be reused under another name.
 - Timestamps are the device's local time, stored as naive ISO text. Never convert time zones.
 - Frontend: failed actions show a toast through the `MutationCache` in `src/Providers.tsx`;
   dialogs set `meta: { inlineError: true }` and show the error themselves. `src/components/ui/` is
@@ -52,7 +58,8 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
 - `set_user()` silently cuts long values. Limits: name 24 bytes and PIN 8 digits when
   `user_packet_size` is 72; name 8 bytes and PIN 5 digits when it is 28. It also turns any
   privilege other than 0 or 14 into 0.
-- With 8-byte attendance records, the person's ID comes from the current user list, so punches of
-  a deleted user can come back under their `uid`.
+- 8-byte attendance records hold no person ID; pyzk guesses it from the current user list, so punches
+  of deleted users can go to someone else. `K20Client` refuses this format.
 
-Not yet checked on a real K20: which record formats it uses.
+Not yet checked on a real K20: which record format it uses. If it is 8 bytes, sync will fail with
+"unsupported punch format" and needs a stored history of slot (`uid`) to `user_id`.

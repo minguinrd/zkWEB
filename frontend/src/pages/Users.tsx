@@ -64,7 +64,7 @@ export function Users() {
                 <TableCell>{user.card || '—'}</TableCell>
                 <TableCell>{user.is_admin ? 'Administrator' : 'User'}</TableCell>
                 <TableCell>{user.has_pin ? 'Set' : 'Not set'}</TableCell>
-                <TableCell>{user.fingers.length}</TableCell>
+                <TableCell>{user.fingers.length ? `No. ${user.fingers.join(', ')}` : 'None'}</TableCell>
                 <TableCell className="flex justify-end gap-2">
                   <UserDialog
                     user={user}

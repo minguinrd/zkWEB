@@ -65,3 +65,10 @@ test('delete explains what is lost and then deletes', async () => {
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
 })
+
+test('shows which fingerprints are enrolled', async () => {
+  mockApi({ 'GET /api/users': [{ ...luis, fingers: [0, 6] }, { ...luis, user_id: '3', fingers: [] }] })
+  renderPage(<Users />)
+  expect(await screen.findByText('No. 0, 6')).toBeVisible()
+  expect(screen.getByText('None')).toBeVisible()
+})

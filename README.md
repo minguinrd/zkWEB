@@ -25,6 +25,9 @@ clean with `docker compose down -v`, which **deletes all stored history**.
 - The terminal is locked for a moment during each sync, so that no punch is missed.
 - A user's ID cannot be changed, because their history is stored under it.
 - Deleting a user also deletes their fingerprints from the K20. Enroll fingerprints on the terminal.
+- A deleted person's ID cannot be given to someone else here, because their old punches would change
+  owner. The terminal's own keypad does not prevent this, so avoid reusing IDs there too.
+- Editing a user saves them as a normal user or an administrator. The K20's other roles are lost.
 - "State on device" is what the K20 recorded. If people never press the state keys, it may always
   say the same thing.
 

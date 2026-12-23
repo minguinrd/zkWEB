@@ -158,3 +158,12 @@ def test_app_syncs_on_startup(settings, k20, db):
                 return
             time.sleep(0.02)
     pytest.fail("startup sync did not run")
+
+
+def test_deleted_persons_id_cannot_go_to_someone_else(client):
+    client.post("/api/users", json=EVA)
+    client.delete("/api/users/50")  # before any sync has stored the name
+    response = client.post("/api/users", json=EVA | {"name": "Bob"})
+    assert response.status_code == 409
+    assert "Eva" in response.json()["detail"]
+    assert client.post("/api/users", json=EVA | {"name": "eva"}).status_code == 201

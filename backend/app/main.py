@@ -120,7 +120,14 @@ def list_users(k20: Device) -> list[dict]:
 
 
 @private.post("/users", status_code=201)
-def create_user(body: UserCreate, k20: Device) -> None:
+def create_user(body: UserCreate, k20: Device, db: Db) -> None:
+    # History is stored by ID, so a new person on an old ID would inherit someone's punches.
+    old = db.execute("SELECT name FROM people WHERE user_id = ?", (body.user_id,)).fetchone()
+    if old and old["name"].casefold() != body.name.casefold():
+        raise UserExists(
+            f"ID {body.user_id} belongs to {old['name']} in the history. Use another ID, "
+            f"or enter the name {old['name']} to add the same person again."
+        )
     k20.create_user(body.user_id, body.name, body.card, body.pin or "", body.is_admin)
 
 
@@ -130,8 +137,11 @@ def update_user(user_id: str, body: UserEdit, k20: Device) -> None:
 
 
 @private.delete("/users/{user_id}", status_code=204)
-def delete_user(user_id: str, k20: Device) -> None:
-    k20.delete_user(user_id)
+def delete_user(user_id: str, k20: Device, db: Db) -> None:
+    name = k20.delete_user(user_id)
+    # They may never have been synced, and their punches still need a name.
+    db.execute("INSERT OR IGNORE INTO people VALUES (?, ?)", (user_id, name))
+    db.commit()
 
 
 @private.get("/people")

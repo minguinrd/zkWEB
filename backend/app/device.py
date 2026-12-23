@@ -5,12 +5,12 @@ from contextlib import contextmanager
 from threading import Lock
 from typing import Any
 
-from zk import ZK
 from zk.const import USER_ADMIN, USER_DEFAULT
 from zk.exception import ZKError
 
 from app.config import Settings
 from app.fake_zk import FakeZK
+from app.zk_client import K20Client
 
 log = logging.getLogger(__name__)
 
@@ -71,15 +71,22 @@ class K20:
         self._lock = Lock()
 
     @contextmanager
-    def session(self) -> Iterator[Any]:
-        """Open the only connection to the device; other callers wait their turn."""
+    def session(self, lock_terminal: bool = False) -> Iterator[Any]:
+        """Open the only connection to the device; other callers wait their turn.
+
+        lock_terminal stops people from punching until the session ends.
+        """
         if not self._lock.acquire(timeout=self._lock_timeout):
             raise DeviceBusy("The K20 is busy with another operation. Try again shortly.")
         try:
             conn = self._factory().connect()
             try:
+                if lock_terminal:
+                    conn.disable_device()
                 yield conn
             finally:
+                if lock_terminal:
+                    self._unlock_terminal(conn)
                 try:
                     conn.disconnect()
                 except PYZK_ERRORS:
@@ -89,6 +96,20 @@ class K20:
             raise DeviceError(f"The K20 did not respond correctly: {exc}") from exc
         finally:
             self._lock.release()
+
+    def _unlock_terminal(self, conn: Any) -> None:
+        """Unlock, over a new connection if this one died. Never hides the session's result."""
+        try:
+            conn.enable_device()
+            return
+        except PYZK_ERRORS:
+            log.warning("unlock failed, reconnecting to try again")
+        try:
+            fresh = self._factory().connect()
+            fresh.enable_device()
+            fresh.disconnect()
+        except PYZK_ERRORS:
+            log.error("The K20 may still be locked; the next sync will unlock it", exc_info=True)
 
     def info(self) -> dict:
         with self.session() as conn:
@@ -154,9 +175,12 @@ class K20:
                 card=card,
             )
 
-    def delete_user(self, user_id: str) -> None:
+    def delete_user(self, user_id: str) -> str:
+        """Delete a user and return their name."""
         with self.session() as conn:
-            conn.delete_user(uid=_find(conn, user_id).uid)
+            user = _find(conn, user_id)
+            conn.delete_user(uid=user.uid)
+            return user.name
 
 
 def make_k20(settings: Settings) -> K20:
@@ -165,7 +189,7 @@ def make_k20(settings: Settings) -> K20:
         return K20(lambda: fake)
     # The container image has no ping binary, so pyzk's ping check must be skipped.
     return K20(
-        lambda: ZK(
+        lambda: K20Client(
             settings.device_ip,
             port=settings.device_port,
             timeout=10,

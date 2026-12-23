@@ -35,16 +35,12 @@ def _copy_punches(conn: Any, db: sqlite3.Connection) -> int:
 
 def _run(k20: K20, db: sqlite3.Connection, clear: bool) -> tuple[int, int]:
     try:
-        with k20.session() as conn:
-            # Locked so that no punch lands between the read and the count or the clear.
-            conn.disable_device()
-            try:
-                new = _copy_punches(conn, db)
-                held = conn.records
-                if clear and held:
-                    conn.clear_attendance()
-            finally:
-                conn.enable_device()
+        # Locked so that no punch lands between the read and the count or the clear.
+        with k20.session(lock_terminal=True) as conn:
+            new = _copy_punches(conn, db)
+            held = conn.records
+            if clear and held:
+                conn.clear_attendance()
     except DeviceError as exc:
         db.execute("UPDATE sync_state SET last_error = ?", (str(exc),))
         db.commit()
