@@ -22,7 +22,11 @@ class DeviceError(Exception):
     """The K20 could not be reached or did not answer properly."""
 
 
-class DeviceBusy(DeviceError):
+class DeviceNotReached(DeviceError):
+    """No session was opened, so nothing on the K20 changed."""
+
+
+class DeviceBusy(DeviceNotReached):
     pass
 
 
@@ -94,7 +98,7 @@ class K20:
             try:
                 conn = self._factory().connect()
             except PYZK_ERRORS as exc:
-                raise DeviceError(
+                raise DeviceNotReached(
                     f"Could not connect to the K20 ({exc}). Check that it is on and that "
                     "DEVICE_IP and DEVICE_COMM_KEY are right."
                 ) from exc

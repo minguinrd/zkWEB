@@ -87,11 +87,24 @@ def test_refused_changes_are_not_logged(client, log):
     assert log() == []
 
 
-def test_unconfirmed_change_is_logged(client, fake, log):
+def test_unconfirmed_change_is_logged(client, fake, log, monkeypatch):
     # The K20 may have done it even though its answer was lost.
-    fake.offline = True
-    client.delete("/api/users/2")
+    def lose_answer(uid):
+        raise OSError("timed out")
+
+    monkeypatch.setattr(fake, "delete_user", lose_answer)
+    assert client.delete("/api/users/2").status_code == 503
     assert log() == [("admin", "Deleted K20 user (not confirmed by the K20)", "ID 2")]
+
+
+def test_change_that_never_reached_the_k20_is_not_logged(client, fake, k20, log, monkeypatch):
+    fake.offline = True
+    assert client.delete("/api/users/2").status_code == 503
+    fake.offline = False
+    monkeypatch.setattr(k20, "_lock_timeout", 0.05)
+    with k20.session():
+        assert client.delete("/api/users/2").status_code == 503
+    assert log() == []
 
 
 def test_entries_outlive_the_account_and_have_a_local_time(client, db, log):

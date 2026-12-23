@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from app.device import DeviceError
+from app.device import DeviceError, DeviceNotReached
 from app.i18n import UNCONFIRMED
 
 
@@ -28,12 +28,14 @@ def recorded(
 ) -> Iterator[Entry]:
     """Log the action if the block succeeds; the block may refine entry.detail.
 
-    Refusals changed nothing and are not logged. After a device error the K20 may have made the
-    change anyway, so those are.
+    Refusals and failures to reach the K20 changed nothing and are not logged. After any other
+    device error the K20 may have made the change anyway, so those are.
     """
     entry = Entry(detail)
     try:
         yield entry
+    except DeviceNotReached:
+        raise
     except DeviceError:
         write(db, account["username"], action + UNCONFIRMED, entry.detail)
         raise

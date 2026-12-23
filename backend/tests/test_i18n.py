@@ -10,6 +10,7 @@ from app.i18n import translate
 ERRORS = {
     "HTTPException",
     "DeviceError",
+    "DeviceNotReached",
     "DeviceBusy",
     "UserExists",
     "UserNotFound",
