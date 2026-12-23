@@ -18,6 +18,7 @@ import {
 import { UserDialog } from '@/components/UserDialog'
 import { api, type DeviceUser, send } from '@/lib/api'
 import { useCan } from '@/lib/useMe'
+import { t } from '@/lib/i18n'
 
 /** Lowercase without accents, so "pena" finds "Peña". */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -38,14 +39,14 @@ export function Users() {
 
   async function remove(user: DeviceUser) {
     await send('DELETE', `/api/users/${encodeURIComponent(user.user_id)}`)
-    toast.success(`${user.name} deleted from the K20`)
+    toast.success(t('{name} deleted from the K20', { name: user.name }))
     queryClient.invalidateQueries({ queryKey: ['users'] })
   }
 
   return (
     <>
-      <PageHeader title="Users">
-        <UserDialog trigger={<Button>Add user</Button>} />
+      <PageHeader title={t('Users')}>
+        <UserDialog trigger={<Button>{t('Add user')}</Button>} />
       </PageHeader>
       {users.isPending && <Skeleton className="h-48" />}
       {users.error && <LoadError error={users.error} onRetry={() => users.refetch()} />}
@@ -53,8 +54,8 @@ export function Users() {
         <>
           <Input
             type="search"
-            aria-label="Search users"
-            placeholder="Search by name or ID"
+            aria-label={t('Search users')}
+            placeholder={t('Search by name or ID')}
             className="max-w-sm"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -62,21 +63,21 @@ export function Users() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Card</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>PIN</TableHead>
-                <TableHead>Fingerprints</TableHead>
+                <TableHead>{t('ID')}</TableHead>
+                <TableHead>{t('Name')}</TableHead>
+                <TableHead>{t('Card')}</TableHead>
+                <TableHead>{t('Role')}</TableHead>
+                <TableHead>{t('PIN')}</TableHead>
+                <TableHead>{t('Fingerprints')}</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('Actions')}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {shown.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7}>{users.data.length ? 'No users match.' : 'No users on the K20 yet.'}</TableCell>
+                  <TableCell colSpan={7}>{users.data.length ? t('No users match.') : t('No users on the K20 yet.')}</TableCell>
                 </TableRow>
               )}
               {shown.map((user) => (
@@ -84,29 +85,29 @@ export function Users() {
                   <TableCell>{user.user_id}</TableCell>
                   <TableCell>{user.name}</TableCell>
                   <TableCell>{user.card || '—'}</TableCell>
-                  <TableCell>{user.is_admin ? 'Administrator' : user.other_role ? 'Special' : 'User'}</TableCell>
-                  <TableCell>{user.has_pin ? 'Set' : 'Not set'}</TableCell>
-                  <TableCell>{user.fingers.length ? `No. ${user.fingers.join(', ')}` : 'None'}</TableCell>
+                  <TableCell>{user.is_admin ? t('Administrator') : user.other_role ? t('Special') : t('User')}</TableCell>
+                  <TableCell>{user.has_pin ? t('Set') : t('Not set')}</TableCell>
+                  <TableCell>{user.fingers.length ? t('No. {list}', { list: user.fingers.join(', ') }) : t('None')}</TableCell>
                   <TableCell className="flex justify-end gap-2">
                     {(isAdmin || !(user.is_admin || user.other_role)) && (
                       <>
                         <UserDialog
                           user={user}
                           trigger={
-                            <Button variant="outline" size="sm" aria-label={`Edit ${user.name}`}>
-                              Edit
+                            <Button variant="outline" size="sm" aria-label={t('Edit {name}', { name: user.name })}>
+                              {t('Edit')}
                             </Button>
                           }
                         />
                         <ConfirmDialog
                           trigger={
-                            <Button variant="destructive" size="sm" aria-label={`Delete ${user.name}`}>
-                              Delete
+                            <Button variant="destructive" size="sm" aria-label={t('Delete {name}', { name: user.name })}>
+                              {t('Delete')}
                             </Button>
                           }
-                          title={`Delete ${user.name}?`}
-                          description="This removes the person and their fingerprints from the K20. Their punch history is kept here."
-                          confirmLabel="Delete"
+                          title={t('Delete {name}?', { name: user.name })}
+                          description={t('This removes the person and their fingerprints from the K20. Their punch history is kept here.')}
+                          confirmLabel={t('Delete')}
                           onConfirm={() => remove(user)}
                         />
                       </>

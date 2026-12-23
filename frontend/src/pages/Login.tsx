@@ -1,11 +1,13 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { send } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 export function Login() {
   const navigate = useNavigate()
@@ -31,7 +33,7 @@ export function Login() {
         <CardContent>
           <form onSubmit={submit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t('Username')}</Label>
               <Input
                 id="username"
                 autoComplete="username"
@@ -43,7 +45,7 @@ export function Login() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('Password')}</Label>
               <Input
                 id="password"
                 type="password"
@@ -59,11 +61,14 @@ export function Login() {
               </p>
             )}
             <Button type="submit" disabled={login.isPending}>
-              Log in
+              {t('Log in')}
             </Button>
           </form>
         </CardContent>
       </Card>
+      <div className="flex justify-center pt-2">
+        <LanguageSwitch />
+      </div>
     </main>
   )
 }

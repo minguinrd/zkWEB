@@ -25,17 +25,18 @@ import {
 import { api, type Person } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type Filters, useFilters } from '@/lib/useFilters'
+import { t } from '@/lib/i18n'
 
 function FilterBar({ filters, setFilter, clear }: Filters) {
   const people = useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('/api/people') })
   const options = [
-    { value: '', label: 'Everyone' },
+    { value: '', label: t('Everyone') },
     ...(people.data ?? []).map((p) => ({ value: p.user_id, label: `${p.name} (${p.user_id})` })),
   ]
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="person">Person</Label>
+        <Label htmlFor="person">{t('Person')}</Label>
         <Select
           items={options}
           value={filters.get('user_id') ?? ''}
@@ -55,7 +56,7 @@ function FilterBar({ filters, setFilter, clear }: Filters) {
       </div>
       {(['from', 'to'] as const).map((key) => (
         <div key={key} className="flex flex-col gap-2">
-          <Label htmlFor={key}>{key === 'from' ? 'From' : 'To'}</Label>
+          <Label htmlFor={key}>{key === 'from' ? t('From') : t('To')}</Label>
           <Input
             id={key}
             type="date"
@@ -66,7 +67,7 @@ function FilterBar({ filters, setFilter, clear }: Filters) {
       ))}
       {filters.size > 0 && (
         <Button variant="outline" onClick={clear}>
-          Clear filters
+          {t('Clear filters')}
         </Button>
       )}
     </div>
@@ -102,13 +103,13 @@ export function PunchList<Row extends Person>({ title, path, columns, children }
             target="_blank"
             rel="noreferrer"
           >
-            Print or PDF
+            {t('Print or PDF')}
           </a>
           <a className={secondary} href={`${path}.csv?${filters}`} download>
-            Export CSV
+            {t('Export CSV')}
           </a>
           <a className={buttonVariants()} href={`${path}.xlsx?${filters}`} download>
-            Export Excel
+            {t('Export Excel')}
           </a>
         </div>
       </PageHeader>
@@ -128,7 +129,7 @@ export function PunchList<Row extends Person>({ title, path, columns, children }
             <TableBody>
               {list.data.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={columns.length}>No punches match.</TableCell>
+                  <TableCell colSpan={columns.length}>{t('No punches match.')}</TableCell>
                 </TableRow>
               )}
               {list.data.items.map((row, i) => (

@@ -7,6 +7,8 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.sessions import SessionMiddleware
@@ -26,6 +28,7 @@ from app.device import (
     UserNotFound,
     make_k20,
 )
+from app.i18n import Translator, translate_entry, translator
 from app.sync import clear_punches, sync, sync_loop
 
 PAGE_SIZE = 50
@@ -90,6 +93,7 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
 
 Device = Annotated[K20, Depends(get_k20)]
 Db = Annotated[sqlite3.Connection, Depends(get_db)]
+T = Annotated[Translator, Depends(translator)]
 
 
 def require_login(request: Request, db: Db) -> sqlite3.Row:
@@ -206,20 +210,20 @@ def delete_account(account_id: int, account: Account, db: Db) -> None:
 
 
 @admin.get("/activity")
-def list_activity(db: Db, page: Page = 1) -> dict:
+def list_activity(db: Db, t: T, page: Page = 1) -> dict:
     rows, total = fetch_page(db, reports.ACTIVITY, ("1", []), page)
-    return {"items": [dict(r) for r in rows], "total": total}
+    return {"items": [translate_entry(dict(r), t) for r in rows], "total": total}
 
 
 @private.get("/status")
-def status(request: Request, k20: Device, db: Db) -> dict:
+def status(request: Request, k20: Device, db: Db, t: T) -> dict:
     device, error, busy = None, None, False
     try:
         device = k20.info(wait=STATUS_WAIT)
     except DeviceBusy:
         busy = True
     except DeviceError as exc:
-        error = str(exc)
+        error = t(str(exc))
     state = db.execute("SELECT last_success, last_error FROM sync_state").fetchone()
     backed_up = last_backup(request.app.state.settings)
     return {
@@ -230,7 +234,8 @@ def status(request: Request, k20: Device, db: Db) -> dict:
         "last_backup": backed_up,
         "backup_overdue": not backed_up or date.today() - backed_up > timedelta(days=1),
         "stored_punches": db.execute("SELECT count(*) FROM punches").fetchone()[0],
-        **dict(state),
+        "last_success": state["last_success"],
+        "last_error": state["last_error"] and t(state["last_error"]),
     }
 
 
@@ -304,10 +309,12 @@ PunchFilter = Annotated[tuple[str, list[str]], Depends(punch_filter)]
 
 
 @private.get("/punches")
-def punches(db: Db, filters: PunchFilter, page: Page = 1) -> dict:
+def punches(db: Db, t: T, filters: PunchFilter, page: Page = 1) -> dict:
     rows, total = fetch_page(db, reports.PUNCHES, filters, page)
     keys = ("user_id", "name", "timestamp")
-    items = [{k: r[k] for k in keys} | {"state": reports.state(r["punch"])} for r in rows]
+    items = [
+        {k: r[k] for k in keys} | {"state": (s := reports.state(r["punch"])) and t(s)} for r in rows
+    ]
     return {"items": items, "total": total}
 
 
@@ -326,6 +333,7 @@ REPORTS = {
     "punches": ("Punches", reports.PUNCHES, reports.PUNCH_COLUMNS, reports.punch_row, "%H:%M:%S"),
     "daily": ("Daily attendance", reports.DAILY, reports.DAILY_COLUMNS, reports.daily_row, "%H:%M"),
 }
+TOO_LONG = "{:,} rows are too many to print. Choose a shorter period or one person."
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -333,21 +341,30 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 def export(
     report: Literal["punches", "daily"],
     ext: Literal["csv", "xlsx", "html"],
+    request: Request,
     db: Db,
+    t: T,
     filters: PunchFilter,
     from_: Annotated[date | None, Query(alias="from")] = None,
     to: date | None = None,
 ) -> Response:
     title, sql, columns, to_row, clock = REPORTS[report]
+    title, columns = t(title), [t(c) for c in columns]
     where, params = filters
     rows = [to_row(r) for r in db.execute(sql.format(where), params)]
-    period = [f"{word} {day}" for word, day in (("from", from_), ("to", to)) if day]
+    if report == "punches":
+        for row in rows:
+            row[4] = row[4] and t(row[4])  # the state
+    period = [f"{t(word)} {day}" for word, day in (("from", from_), ("to", to)) if day]
     if ext == "html":
+        lang = "es" if request.cookies.get("lang") == "es" else "en"
         if len(rows) > reports.PRINT_LIMIT:
-            return HTMLResponse(reports.too_long_html(title, len(rows)), 422)
-        subtitle = f"{' '.join(period) or 'All dates'} · {len(rows):,} rows"
-        return HTMLResponse(reports.to_html(title, subtitle, columns, rows, clock))
-    name = "_".join([report, *(p.replace(" ", "-") for p in period)])
+            return HTMLResponse(
+                reports.too_long_html(lang, title, t(TOO_LONG.format(len(rows)))), 422
+            )
+        subtitle = f"{' '.join(period) or t('All dates')} · {t(f'{len(rows):,} rows')}"
+        return HTMLResponse(reports.to_html(lang, title, subtitle, columns, rows, clock))
+    name = "_".join([t(report), *(p.replace(" ", "-") for p in period)])
     return Response(
         reports.to_csv(columns, rows, clock) if ext == "csv" else reports.to_xlsx(columns, rows),
         media_type="text/csv" if ext == "csv" else XLSX,
@@ -400,6 +417,18 @@ ERROR_STATUS = {
 }
 
 
+def translated_http_error(request: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(
+        {"detail": translator(request)(exc.detail)}, exc.status_code, headers=exc.headers
+    )
+
+
+def translated_invalid_fields(request: Request, exc: RequestValidationError) -> JSONResponse:
+    t = translator(request)
+    errors = [error | {"msg": t(error["msg"])} for error in exc.errors()]
+    return JSONResponse({"detail": jsonable_encoder(errors)}, 422)
+
+
 def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
     device = k20 or make_k20(settings)
     with closing(connect_db(settings.db_path)) as db:
@@ -429,8 +458,13 @@ def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
     )
     for error, code in ERROR_STATUS.items():
         app.add_exception_handler(
-            error, lambda _, exc, code=code: JSONResponse({"detail": str(exc)}, code)
+            error,
+            lambda request, exc, code=code: JSONResponse(
+                {"detail": translator(request)(str(exc))}, code
+            ),
         )
+    app.add_exception_handler(HTTPException, translated_http_error)
+    app.add_exception_handler(RequestValidationError, translated_invalid_fields)
     app.include_router(public)
     app.include_router(private)
     app.include_router(operator)

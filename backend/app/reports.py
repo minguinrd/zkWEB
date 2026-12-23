@@ -121,7 +121,7 @@ def to_xlsx(columns: list[str], rows: Iterable[list[Any]]) -> bytes:
 
 
 PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>{title}</title><style>
+<html lang="{lang}"><head><meta charset="utf-8"><title>{title}</title><style>
 body {{ font: 10pt system-ui, sans-serif; margin: 1.5rem }}
 h1 {{ font-size: 14pt; margin: 0 }}
 table {{ border-collapse: collapse; width: 100%; margin-top: 1rem }}
@@ -132,7 +132,7 @@ tr {{ break-inside: avoid }}
 
 
 def to_html(
-    title: str, subtitle: str, columns: list[str], rows: list[list[Any]], clock: str
+    lang: str, title: str, subtitle: str, columns: list[str], rows: list[list[Any]], clock: str
 ) -> str:
     """A page that opens the browser's print dialog, which can also save it as PDF."""
     head = "".join(f"<th>{escape(c)}</th>" for c in columns)
@@ -142,9 +142,10 @@ def to_html(
     )
     table = f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
     script = "<script>window.onload = () => window.print()</script>"
-    return PAGE.format(title=escape(title), subtitle=escape(subtitle), body=table + script)
+    return PAGE.format(
+        lang=lang, title=escape(title), subtitle=escape(subtitle), body=table + script
+    )
 
 
-def too_long_html(title: str, count: int) -> str:
-    message = f"{count:,} rows are too many to print. Choose a shorter period or one person."
-    return PAGE.format(title=escape(title), subtitle=message, body="")
+def too_long_html(lang: str, title: str, message: str) -> str:
+    return PAGE.format(lang=lang, title=escape(title), subtitle=escape(message), body="")

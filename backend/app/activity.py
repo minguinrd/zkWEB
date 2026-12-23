@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from app.device import DeviceError
+from app.i18n import UNCONFIRMED
 
 
 @dataclass
@@ -34,6 +35,6 @@ def recorded(
     try:
         yield entry
     except DeviceError:
-        write(db, account["username"], f"{action} (not confirmed by the K20)", entry.detail)
+        write(db, account["username"], action + UNCONFIRMED, entry.detail)
         raise
     write(db, account["username"], action, entry.detail)

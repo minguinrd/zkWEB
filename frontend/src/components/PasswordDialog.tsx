@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MIN_PASSWORD, send } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 function PasswordForm({ onDone }: { onDone: () => void }) {
   const [current, setCurrent] = useState('')
@@ -20,7 +21,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
   const save = useMutation({
     mutationFn: () => send('PUT', '/api/me/password', { current, new: next }),
     onSuccess: () => {
-      toast.success('Password changed')
+      toast.success(t('Password changed'))
       onDone()
     },
     meta: { inlineError: true },
@@ -34,7 +35,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="current-password">Current password</Label>
+        <Label htmlFor="current-password">{t('Current password')}</Label>
         <Input
           id="current-password"
           type="password"
@@ -45,7 +46,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="new-password">New password</Label>
+        <Label htmlFor="new-password">{t('New password')}</Label>
         <Input
           id="new-password"
           type="password"
@@ -57,7 +58,9 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
           onChange={(e) => setNext(e.target.value)}
         />
         <p id="new-password-help" className="text-sm text-muted-foreground">
-          At least {MIN_PASSWORD} characters. Your other devices will be logged out.
+          {t('At least {min} characters. Your other devices will be logged out.', {
+            min: MIN_PASSWORD,
+          })}
         </p>
       </div>
       {save.error && (
@@ -67,7 +70,7 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       )}
       <DialogFooter>
         <Button type="submit" disabled={save.isPending}>
-          Change password
+          {t('Change password')}
         </Button>
       </DialogFooter>
     </form>
@@ -82,7 +85,7 @@ export function PasswordDialog({ username }: { username: string }) {
       <DialogTrigger render={<Button variant="ghost">{username}</Button>} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Change password for {username}</DialogTitle>
+          <DialogTitle>{t('Change password for {name}', { name: username })}</DialogTitle>
         </DialogHeader>
         <PasswordForm onDone={() => setOpen(false)} />
       </DialogContent>

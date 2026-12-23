@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/lib/i18n'
 
 type Props = {
   trigger: ReactElement
@@ -52,7 +53,7 @@ export function ConfirmDialog(props: Props) {
         </AlertDialogHeader>
         {requireText && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor={id}>Type {requireText} to confirm</Label>
+            <Label htmlFor={id}>{t('Type {text} to confirm', { text: requireText })}</Label>
             <Input
               id={id}
               autoComplete="off"
@@ -67,7 +68,7 @@ export function ConfirmDialog(props: Props) {
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={confirm.isPending || (requireText !== undefined && typed !== requireText)}

@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { type Account, api, ROLES, send } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 export function Accounts() {
   const queryClient = useQueryClient()
@@ -25,19 +26,17 @@ export function Accounts() {
 
   async function remove(account: Account) {
     await send('DELETE', `/api/accounts/${account.id}`)
-    toast.success(`Account ${account.username} deleted`)
+    toast.success(t('Account {name} deleted', { name: account.username }))
     queryClient.invalidateQueries()
   }
 
   return (
     <>
-      <PageHeader title="Accounts">
-        <AccountDialog trigger={<Button>Add account</Button>} />
+      <PageHeader title={t('Accounts')}>
+        <AccountDialog trigger={<Button>{t('Add account')}</Button>} />
       </PageHeader>
       <p className="text-sm text-muted-foreground">
-        People who can log in to this app. Viewers see and export attendance. Operators can also sync
-        and manage ordinary K20 users. Administrators can do everything. The people who punch on the
-        K20 are on the Users page.
+        {t('People who can log in to this app. Viewers see and export attendance. Operators can also sync and manage ordinary K20 users. Administrators can do everything. The people who punch on the K20 are on the Users page.')}
       </p>
       {accounts.isPending && <Skeleton className="h-48" />}
       {accounts.error && <LoadError error={accounts.error} onRetry={() => accounts.refetch()} />}
@@ -45,10 +44,10 @@ export function Accounts() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Username</TableHead>
-              <TableHead>Role</TableHead>
+              <TableHead>{t('Username')}</TableHead>
+              <TableHead>{t('Role')}</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('Actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -61,8 +60,8 @@ export function Accounts() {
                   <AccountDialog
                     account={account}
                     trigger={
-                      <Button variant="outline" size="sm" aria-label={`Edit ${account.username}`}>
-                        Edit
+                      <Button variant="outline" size="sm" aria-label={t('Edit {name}', { name: account.username })}>
+                        {t('Edit')}
                       </Button>
                     }
                   />
@@ -71,14 +70,14 @@ export function Accounts() {
                       <Button
                         variant="destructive"
                         size="sm"
-                        aria-label={`Delete ${account.username}`}
+                        aria-label={t('Delete {name}', { name: account.username })}
                       >
-                        Delete
+                        {t('Delete')}
                       </Button>
                     }
-                    title={`Delete ${account.username}?`}
-                    description="They are logged out at once and can no longer log in."
-                    confirmLabel="Delete"
+                    title={t('Delete {name}?', { name: account.username })}
+                    description={t('They are logged out at once and can no longer log in.')}
+                    confirmLabel={t('Delete')}
                     onConfirm={() => remove(account)}
                   />
                 </TableCell>

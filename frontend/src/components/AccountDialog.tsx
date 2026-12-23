@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { type Account, MIN_PASSWORD, type Role, ROLES, send } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 function AccountForm({ account, onDone }: { account?: Account; onDone: () => void }) {
   const queryClient = useQueryClient()
@@ -33,7 +34,7 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
         ? send('PUT', `/api/accounts/${account.id}`, { role, password: password || null })
         : send('POST', '/api/accounts', { username, password, role }),
     onSuccess: () => {
-      toast.success(`Account ${username} saved`)
+      toast.success(t('Account {name} saved', { name: username }))
       onDone()
     },
     // Someone may have just changed their own role.
@@ -49,20 +50,20 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="account-username">Username</Label>
+        <Label htmlFor="account-username">{t('Username')}</Label>
         <Input
           id="account-username"
           autoComplete="off"
           required
           readOnly={!!account}
           pattern="[A-Za-z0-9._\-]{1,32}"
-          title="Up to 32 letters, numbers, dots, hyphens or underscores"
+          title={t('Up to 32 letters, numbers, dots, hyphens or underscores')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="account-password">Password</Label>
+        <Label htmlFor="account-password">{t('Password')}</Label>
         <Input
           id="account-password"
           type="password"
@@ -74,12 +75,12 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
           onChange={(e) => setPassword(e.target.value)}
         />
         <p id="account-password-help" className="text-sm text-muted-foreground">
-          {account && 'Leave blank to keep the current password. '}
-          At least {MIN_PASSWORD} characters.
+          {account && `${t('Leave blank to keep the current password.')} `}
+          {t('At least {min} characters.', { min: MIN_PASSWORD })}
         </p>
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="account-role">Role</Label>
+        <Label htmlFor="account-role">{t('Role')}</Label>
         <Select items={ROLES} value={role} onValueChange={(value) => value && setRole(value)}>
           <SelectTrigger id="account-role" className="w-full">
             <SelectValue />
@@ -100,7 +101,7 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
       )}
       <DialogFooter>
         <Button type="submit" disabled={save.isPending}>
-          Save
+          {t('Save')}
         </Button>
       </DialogFooter>
     </form>
@@ -115,7 +116,7 @@ export function AccountDialog({ trigger, account }: { trigger: ReactElement; acc
       <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{account ? 'Edit account' : 'Add account'}</DialogTitle>
+          <DialogTitle>{account ? t('Edit account') : t('Add account')}</DialogTitle>
         </DialogHeader>
         <AccountForm account={account} onDone={() => setOpen(false)} />
       </DialogContent>

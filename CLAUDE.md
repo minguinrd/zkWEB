@@ -59,6 +59,10 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   of every route: update `VIEWER_MAY` or `OPERATOR_MAY`.
 - Operators must not gain power on the terminal: `check_k20_role` and `ordinary_only` guard that.
 - `connect_db` only creates missing tables. Changes to existing ones go in `upgrade()` in `db.py`.
+- English and Spanish: page text goes through `t()` in `frontend/src/lib/i18n.ts` (the build fails if
+  the Spanish is missing). Server text is written, logged and stored in English and translated when
+  shown by `backend/app/i18n.py`; a test fails if an error or logged action has no Spanish there.
+  Both follow the `lang` cookie.
 - Routes that change something wrap the change in `recorded()` from `backend/app/activity.py`, which
   fills the Activity page. Never put PINs, card numbers or passwords in its `detail`.
 - Sessions carry the account's `version`; raising it logs the account out everywhere.

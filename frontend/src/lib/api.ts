@@ -1,5 +1,11 @@
+import { t } from '@/lib/i18n'
+
 /** From least to most access. */
-export const ROLES = { viewer: 'Viewer', operator: 'Operator', admin: 'Administrator' }
+export const ROLES = {
+  viewer: t('Viewer'),
+  operator: t('Operator'),
+  admin: t('Administrator'),
+}
 export type Role = keyof typeof ROLES
 
 export type Me = { username: string; role: Role }
@@ -70,7 +76,7 @@ async function errorMessage(response: Response): Promise<string> {
   const body = await response.json().catch(() => null)
   if (typeof body?.detail === 'string') return body.detail
   if (Array.isArray(body?.detail)) return body.detail.map((d: { msg: string }) => d.msg).join('. ')
-  return `The server answered with error ${response.status}.`
+  return t('The server answered with error {status}.', { status: response.status })
 }
 
 export async function api<T = void>(path: string, init?: RequestInit): Promise<T> {
@@ -78,7 +84,7 @@ export async function api<T = void>(path: string, init?: RequestInit): Promise<T
   try {
     response = await fetch(path, init)
   } catch {
-    throw new ApiError(0, 'Cannot reach the zkWEB server.')
+    throw new ApiError(0, t('Cannot reach the zkWEB server.'))
   }
   if (response.status === 401 && path !== '/api/login') window.location.assign('/login')
   if (!response.ok) throw new ApiError(response.status, await errorMessage(response))
@@ -95,4 +101,4 @@ export function send<T = void>(method: string, path: string, body?: unknown): Pr
 }
 
 /** Device times are local to the K20. Show them as stored; never convert time zones. */
-export const showTime = (iso: string | null) => (iso ? iso.replace('T', ' ') : 'Never')
+export const showTime = (iso: string | null) => (iso ? iso.replace('T', ' ') : t('Never'))

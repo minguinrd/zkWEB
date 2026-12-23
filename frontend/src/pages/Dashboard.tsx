@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCan } from '@/lib/useMe'
 import { cn } from '@/lib/utils'
 import { api, send, showTime, type Backup, type Status } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 function Facts({ title, facts }: { title: string; facts: [string, string | number][] }) {
   return (
@@ -36,17 +37,15 @@ function Backups() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Backups</CardTitle>
+        <CardTitle>{t('Backups')}</CardTitle>
         <CardDescription>
-          One a day, and the last 5 are kept on this server. Download one now and then to keep a copy
-          elsewhere. They contain names, attendance and the app's
-          accounts.
+          {t("One a day, and the last 5 are kept on this server. Download one now and then to keep a copy elsewhere. They contain names, attendance and the app's accounts.")}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
         {backups.isPending && <Skeleton className="h-8" />}
         {backups.error && <LoadError error={backups.error} onRetry={() => backups.refetch()} />}
-        {backups.data?.length === 0 && <p>No backups yet.</p>}
+        {backups.data?.length === 0 && <p>{t('No backups yet.')}</p>}
         {backups.data?.map(({ date, size }) => (
           <div key={date} className="flex items-center gap-4">
             <span className="flex-1">{date}</span>
@@ -55,9 +54,9 @@ function Backups() {
               className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
               href={`/api/backups/${date}.db`}
               download
-              aria-label={`Download backup from ${date}`}
+              aria-label={t('Download backup from {date}', { date })}
             >
-              Download
+              {t('Download')}
             </a>
           </div>
         ))}
@@ -80,7 +79,9 @@ export function Dashboard() {
   const sync = useMutation({
     mutationFn: () => send<{ new: number }>('POST', '/api/sync'),
     onSuccess: (result) =>
-      toast.success(`${result.new} new ${result.new === 1 ? 'punch' : 'punches'}`),
+      toast.success(
+        result.new === 1 ? t('1 new punch') : t('{count} new punches', { count: result.new }),
+      ),
     onSettled: () => queryClient.invalidateQueries(),
   })
   const { data } = status
@@ -90,10 +91,10 @@ export function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard">
+      <PageHeader title={t('Dashboard')}>
         {canSync && (
           <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
-            {sync.isPending ? 'Syncing…' : 'Sync now'}
+            {sync.isPending ? t('Syncing…') : t('Sync now')}
           </Button>
         )}
       </PageHeader>
@@ -103,61 +104,64 @@ export function Dashboard() {
         <>
           <div>
             <Badge variant={data.online ? 'default' : data.busy ? 'secondary' : 'destructive'}>
-              {data.online ? 'Online' : data.busy ? 'Busy' : 'Offline'}
+              {data.online ? t('Online') : data.busy ? t('Busy') : t('Offline')}
             </Badge>
           </div>
           {data.error && (
             <Alert variant="destructive">
-              <AlertTitle>The K20 is not available</AlertTitle>
+              <AlertTitle>{t('The K20 is not available')}</AlertTitle>
               <AlertDescription>{data.error}</AlertDescription>
             </Alert>
           )}
           {data.last_error && data.last_error !== data.error && (
             <Alert variant="destructive">
-              <AlertTitle>The last sync failed</AlertTitle>
+              <AlertTitle>{t('The last sync failed')}</AlertTitle>
               <AlertDescription>{data.last_error}</AlertDescription>
             </Alert>
           )}
           {used >= FULL_WARNING && (
             <Alert variant="destructive">
-              <AlertTitle>The K20 is {used}% full</AlertTitle>
+              <AlertTitle>{t('The K20 is {used}% full', { used })}</AlertTitle>
               <AlertDescription>
-                Once it is full it may stop recording punches. Check that there is a recent backup,
-                then clear the punches on the Device page.
+                {t('Once it is full it may stop recording punches. Check that there is a recent backup, then clear the punches on the Device page.')}
               </AlertDescription>
             </Alert>
           )}
           {data.backup_overdue && (
             <Alert variant="destructive">
-              <AlertTitle>Backups are not running</AlertTitle>
+              <AlertTitle>{t('Backups are not running')}</AlertTitle>
               <AlertDescription>
-                Check that the backup folder exists and that the app can write to it.
+                {t('Check that the backup folder exists and that the app can write to it.')}
               </AlertDescription>
             </Alert>
           )}
           <div className="grid gap-4 md:grid-cols-2">
             <Facts
-              title="History"
+              title={t('History')}
               facts={[
-                ['Stored punches', data.stored_punches],
-                ['Last sync', showTime(data.last_success)],
-                ['Last backup', data.last_backup ?? 'Never'],
+                [t('Stored punches'), data.stored_punches],
+                [t('Last sync'), showTime(data.last_success)],
+                [t('Last backup'), data.last_backup ?? t('Never')],
               ]}
             />
             {data.device && (
               <Facts
-                title="Device"
+                title={t('Device')}
                 facts={[
-                  ['Name', data.device.name],
-                  ['Serial number', data.device.serial],
-                  ['Firmware', data.device.firmware],
-                  ['Clock', data.device.time ? showTime(data.device.time) : 'Unknown'],
-                  ['Users', data.device.users],
+                  [t('Name'), data.device.name],
+                  [t('Serial number'), data.device.serial],
+                  [t('Firmware'), data.device.firmware],
+                  [t('Clock'), data.device.time ? showTime(data.device.time) : t('Unknown')],
+                  [t('Users'), data.device.users],
                   [
-                    'Punches on device',
-                    `${data.device.punches} of ${data.device.punch_capacity} (${used}%)`,
+                    t('Punches on device'),
+                    t('{count} of {capacity} ({used}%)', {
+                      count: data.device.punches,
+                      capacity: data.device.punch_capacity,
+                      used,
+                    }),
                   ],
-                  ['Fingerprints', data.device.fingers],
+                  [t('Fingerprints'), data.device.fingers],
                 ]}
               />
             )}

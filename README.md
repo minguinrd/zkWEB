@@ -55,6 +55,11 @@ administrator, this sets a new password and makes the account an administrator:
 docker compose exec api .venv/bin/python -m app.accounts admin
 ```
 
+## Language
+
+The app is in English and Spanish. It starts in the browser's language, and the button at the top
+switches it for that browser. Exports, printed reports and error messages follow it too.
+
 ## Activity log
 
 The **Activity** page (administrators only) shows who added, edited or deleted K20 users and

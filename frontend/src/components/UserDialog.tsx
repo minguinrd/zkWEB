@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { type DeviceUser, send } from '@/lib/api'
 import { useCan } from '@/lib/useMe'
+import { t } from '@/lib/i18n'
 
 function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
   const queryClient = useQueryClient()
@@ -34,7 +35,7 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
         : send('POST', '/api/users', { ...body, user_id: userId })
     },
     onSuccess: () => {
-      toast.success(`${name} saved on the K20`)
+      toast.success(t('{name} saved on the K20', { name }))
       onDone()
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
@@ -49,20 +50,20 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="user-id">ID</Label>
+        <Label htmlFor="user-id">{t('ID')}</Label>
         <Input
           id="user-id"
           inputMode="numeric"
           required
           readOnly={!!user}
           pattern={user ? undefined : '[1-9][0-9]{0,8}'}
-          title="A number of up to 9 digits that does not start with 0"
+          title={t('A number of up to 9 digits that does not start with 0')}
           value={userId}
           onChange={(e) => setUserId(e.target.value)}
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="user-name">Name</Label>
+        <Label htmlFor="user-name">{t('Name')}</Label>
         <Input
           id="user-name"
           required
@@ -72,25 +73,25 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="user-card">Card number</Label>
+        <Label htmlFor="user-card">{t('Card number')}</Label>
         <Input
           id="user-card"
           inputMode="numeric"
           pattern="[0-9]{0,10}"
-          title="Digits only"
+          title={t('Digits only')}
           value={card}
           onChange={(e) => setCard(e.target.value)}
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="user-pin">PIN</Label>
+        <Label htmlFor="user-pin">{t('PIN')}</Label>
         <Input
           id="user-pin"
           type="password"
           inputMode="numeric"
           autoComplete="new-password"
           pattern="[0-9]{0,8}"
-          title="Up to 8 digits"
+          title={t('Up to 8 digits')}
           disabled={removePin}
           aria-describedby={user ? 'user-pin-help' : undefined}
           value={pin}
@@ -98,25 +99,25 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
         />
         {user && (
           <p id="user-pin-help" className="text-sm text-muted-foreground">
-            Leave blank to keep the current PIN
+            {t('Leave blank to keep the current PIN')}
           </p>
         )}
       </div>
       {user?.has_pin && (
         <div className="flex items-center gap-2">
           <Checkbox id="user-remove-pin" checked={removePin} onCheckedChange={setRemovePin} />
-          <Label htmlFor="user-remove-pin">Remove PIN</Label>
+          <Label htmlFor="user-remove-pin">{t('Remove PIN')}</Label>
         </div>
       )}
       {canMakeAdmin && (
         <div className="flex items-center gap-2">
           <Checkbox id="user-admin" checked={isAdmin} onCheckedChange={setIsAdmin} />
-          <Label htmlFor="user-admin">Device administrator</Label>
+          <Label htmlFor="user-admin">{t('Device administrator')}</Label>
         </div>
       )}
       {user?.other_role && (
         <p className="text-sm text-muted-foreground">
-          This person has a special role on the K20. Saving replaces it with user or administrator.
+          {t('This person has a special role on the K20. Saving replaces it with user or administrator.')}
         </p>
       )}
       {save.error && (
@@ -126,7 +127,7 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
       )}
       <DialogFooter>
         <Button type="submit" disabled={save.isPending}>
-          Save
+          {t('Save')}
         </Button>
       </DialogFooter>
     </form>
@@ -141,7 +142,7 @@ export function UserDialog({ trigger, user }: { trigger: ReactElement; user?: De
       <DialogTrigger render={trigger} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{user ? 'Edit user' : 'Add user'}</DialogTitle>
+          <DialogTitle>{user ? t('Edit user') : t('Add user')}</DialogTitle>
         </DialogHeader>
         <UserForm user={user} onDone={() => setOpen(false)} />
       </DialogContent>

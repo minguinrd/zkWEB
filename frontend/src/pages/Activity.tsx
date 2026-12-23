@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/table'
 import { type ActivityEntry, api, showTime } from '@/lib/api'
 import { useFilters } from '@/lib/useFilters'
+import { t } from '@/lib/i18n'
 
 export function Activity() {
   const { page, query, goTo } = useFilters()
@@ -24,10 +25,9 @@ export function Activity() {
 
   return (
     <>
-      <PageHeader title="Activity" />
+      <PageHeader title={t('Activity')} />
       <p className="text-sm text-muted-foreground">
-        Changes made through this app: K20 users, accounts, device actions and backup downloads.
-        Changes made on the K20's own keypad are not recorded.
+        {t("Changes made through this app: K20 users, accounts, device actions and backup downloads. Changes made on the K20's own keypad are not recorded.")}
       </p>
       {list.isPending && <Skeleton className="h-48" />}
       {list.error && <LoadError error={list.error} onRetry={() => list.refetch()} />}
@@ -36,16 +36,16 @@ export function Activity() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Time</TableHead>
-                <TableHead>Account</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Details</TableHead>
+                <TableHead>{t('Time')}</TableHead>
+                <TableHead>{t('Account')}</TableHead>
+                <TableHead>{t('Action')}</TableHead>
+                <TableHead>{t('Details')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {list.data.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4}>Nothing recorded yet.</TableCell>
+                  <TableCell colSpan={4}>{t('Nothing recorded yet.')}</TableCell>
                 </TableRow>
               )}
               {list.data.items.map((entry, i) => (
