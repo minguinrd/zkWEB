@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { InstallButton } from '@/components/InstallButton'
 import { LoadError } from '@/components/LoadError'
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -92,11 +93,14 @@ export function Dashboard() {
   return (
     <>
       <PageHeader title={t('Dashboard')}>
-        {canSync && (
-          <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
-            {sync.isPending ? t('Syncing…') : t('Sync now')}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <InstallButton />
+          {canSync && (
+            <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
+              {sync.isPending ? t('Syncing…') : t('Sync now')}
+            </Button>
+          )}
+        </div>
       </PageHeader>
       {status.isPending && <Skeleton className="h-48" />}
       {status.error && <LoadError error={status.error} onRetry={() => status.refetch()} />}

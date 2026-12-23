@@ -60,6 +60,16 @@ docker compose exec api .venv/bin/python -m app.accounts admin
 The app is in English and Spanish. It starts in the browser's language, and the button at the top
 switches it for that browser. Exports, printed reports and error messages follow it too.
 
+## Install it like an app
+
+The app can be installed (PWA), with its own icon and window. In Chrome or Edge, use **Install app**
+on the Dashboard. On an iPhone or iPad, use Share, then "Add to Home Screen".
+
+Chrome and Edge only allow this on a secure address: `http://localhost:8080` on the server itself,
+or HTTPS. This project does not set up HTTPS, so on other devices the button does not appear until
+you put it behind an HTTPS proxy with a certificate those devices trust. The installed app still
+needs the server; it does not work offline.
+
 ## Activity log
 
 The **Activity** page (administrators only) shows who added, edited or deleted K20 users and

@@ -32,6 +32,7 @@ const ES = {
   Activity: 'Actividad',
   'Log in': 'Iniciar sesión',
   'Log out': 'Cerrar sesión',
+  'Install app': 'Instalar aplicación',
   Username: 'Nombre de usuario',
   Password: 'Contraseña',
 

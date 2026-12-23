@@ -63,6 +63,8 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   the Spanish is missing). Server text is written, logged and stored in English and translated when
   shown by `backend/app/i18n.py`; a test fails if an error or logged action has no Spanish there.
   Both follow the `lang` cookie.
+- The app is an installable PWA without a service worker, on purpose: a cache could keep old versions
+  running after an update. The PNG icons in `frontend/public` are renders of `icon.svg`.
 - Routes that change something wrap the change in `recorded()` from `backend/app/activity.py`, which
   fills the Activity page. Never put PINs, card numbers or passwords in its `detail`.
 - Sessions carry the account's `version`; raising it logs the account out everywhere.
