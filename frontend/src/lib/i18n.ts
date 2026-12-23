@@ -23,6 +23,7 @@ const ES = {
 
   // Menu and login
   Main: 'Principal',
+  Menu: 'Menú',
   Dashboard: 'Inicio',
   Users: 'Usuarios',
   Attendance: 'Asistencia',

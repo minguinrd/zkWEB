@@ -105,5 +105,5 @@ export function showTime(iso: string | null) {
   if (!iso) return t('Never')
   const [date, time] = iso.split('T')
   const hour = Number(time.slice(0, 2))
-  return `${date} ${hour % 12 || 12}${time.slice(2)} ${hour < 12 ? 'AM' : 'PM'}`
+  return `${date} ${hour % 12 || 12}${time.slice(2, 8)} ${hour < 12 ? 'AM' : 'PM'}`
 }

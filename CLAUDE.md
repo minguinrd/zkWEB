@@ -63,6 +63,9 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   the Spanish is missing). Server text is written, logged and stored in English and translated when
   shown by `backend/app/i18n.py`; a test fails if an error or logged action has no Spanish there.
   Both follow the `lang` cookie.
+- Phones: below `md` table rows become cards, so give each `TableCell` a `label` (its heading); below
+  `lg` the menu folds behind a button. Controls grow on touch screens through `pointer-coarse:` in
+  `components/ui/`; keep these edits if shadcn regenerates a file.
 - The app is an installable PWA without a service worker, on purpose: a cache could keep old versions
   running after an update. The PNG icons in `frontend/public` are renders of `icon.svg`.
 - Routes that change something wrap the change in `recorded()` from `backend/app/activity.py`, which

@@ -54,8 +54,8 @@ export function Accounts() {
           <TableBody>
             {accounts.data.map((account) => (
               <TableRow key={account.id}>
-                <TableCell>{account.username}</TableCell>
-                <TableCell>{ROLES[account.role]}</TableCell>
+                <TableCell label={t('Username')}>{account.username}</TableCell>
+                <TableCell label={t('Role')}>{ROLES[account.role]}</TableCell>
                 <TableCell className="flex justify-end gap-2">
                   <AccountDialog
                     account={account}

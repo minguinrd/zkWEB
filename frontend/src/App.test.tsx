@@ -84,3 +84,15 @@ test('an operator gets users and sync, but only for ordinary K20 users', async (
   for (const name of ['Edit Ana', 'Delete Ana', 'Edit Marta', 'Delete Marta'])
     expect(screen.queryByRole('button', { name, hidden: true })).toBeNull()
 })
+
+test('the phone menu opens, and closes after choosing a page', async () => {
+  mockApi({ ...viewer, 'GET /api/people': [], 'GET /api/daily': { items: [], total: 0 } })
+  render(<App />)
+  const menu = await screen.findByRole('button', { name: 'Menu' })
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(menu)
+  expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(await screen.findByRole('link', { name: 'Reports' }))
+  expect(await screen.findByRole('heading', { name: 'Daily report' })).toBeVisible()
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+})

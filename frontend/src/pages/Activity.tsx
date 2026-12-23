@@ -50,10 +50,12 @@ export function Activity() {
               )}
               {list.data.items.map((entry, i) => (
                 <TableRow key={i}>
-                  <TableCell>{showTime(entry.at)}</TableCell>
-                  <TableCell>{entry.username}</TableCell>
-                  <TableCell>{entry.action}</TableCell>
-                  <TableCell className="whitespace-normal">{entry.detail || '—'}</TableCell>
+                  <TableCell label={t('Time')}>{showTime(entry.at)}</TableCell>
+                  <TableCell label={t('Account')}>{entry.username}</TableCell>
+                  <TableCell label={t('Action')}>{entry.action}</TableCell>
+                  <TableCell label={t('Details')} className="whitespace-normal">
+                    {entry.detail || '—'}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

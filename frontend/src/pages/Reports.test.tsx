@@ -21,6 +21,8 @@ test('shows each day and offers every export with the same filters', async () =>
   renderPage(<Reports />, '/reports?from=2026-01-05&to=2026-01-31')
   expect(await screen.findByRole('cell', { name: '8:05' })).toBeVisible()
   expect(screen.queryByRole('columnheader', { name: 'ID' })).toBeNull()
+  // Phones show each row as a card, so every value carries its heading.
+  expect(screen.getByRole('cell', { name: '8:05' })).toHaveAttribute('data-label', 'Hours between')
   expect(screen.getAllByRole('cell', { name: '—' })).toHaveLength(2)
   expect(calls.some((c) => c.path === '/api/daily?from=2026-01-05&to=2026-01-31')).toBe(true)
   for (const [name, ext] of [

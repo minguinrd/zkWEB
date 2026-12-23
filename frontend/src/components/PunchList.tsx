@@ -35,14 +35,14 @@ function FilterBar({ filters, setFilter, clear }: Filters) {
   ]
   return (
     <div className="flex flex-wrap items-end gap-4">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 max-sm:w-full">
         <Label htmlFor="person">{t('Person')}</Label>
         <Select
           items={options}
           value={filters.get('user_id') ?? ''}
           onValueChange={(value) => setFilter('user_id', value ?? '')}
         >
-          <SelectTrigger id="person" className="min-w-48">
+          <SelectTrigger id="person" className="min-w-48 max-sm:w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -55,7 +55,7 @@ function FilterBar({ filters, setFilter, clear }: Filters) {
         </Select>
       </div>
       {(['from', 'to'] as const).map((key) => (
-        <div key={key} className="flex flex-col gap-2">
+        <div key={key} className="flex min-w-36 flex-col gap-2 max-sm:flex-1">
           <Label htmlFor={key}>{key === 'from' ? t('From') : t('To')}</Label>
           <Input
             id={key}
@@ -96,7 +96,7 @@ export function PunchList<Row extends Person>({ title, path, columns, children }
   return (
     <>
       <PageHeader title={title}>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:grow">
           <a
             className={secondary}
             href={`${path}.html?${filters}`}
@@ -135,7 +135,11 @@ export function PunchList<Row extends Person>({ title, path, columns, children }
               {list.data.items.map((row, i) => (
                 <TableRow key={i}>
                   {children(row).map((cell, column) => (
-                    <TableCell key={columns[column]}>{cell || '—'}</TableCell>
+                    <TableCell
+                      key={columns[column]}
+                      label={columns[column]}
+                      className={cell ? undefined : 'max-md:hidden'}
+                    >{cell || '—'}</TableCell>
                   ))}
                 </TableRow>
               ))}

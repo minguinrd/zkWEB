@@ -82,12 +82,12 @@ export function Users() {
               )}
               {shown.map((user) => (
                 <TableRow key={user.user_id}>
-                  <TableCell>{user.user_id}</TableCell>
-                  <TableCell>{user.name}</TableCell>
-                  <TableCell>{user.card || '—'}</TableCell>
-                  <TableCell>{user.is_admin ? t('Administrator') : user.other_role ? t('Special') : t('User')}</TableCell>
-                  <TableCell>{user.has_pin ? t('Set') : t('Not set')}</TableCell>
-                  <TableCell>{user.fingers.length ? t('No. {list}', { list: user.fingers.join(', ') }) : t('None')}</TableCell>
+                  <TableCell label={t('ID')}>{user.user_id}</TableCell>
+                  <TableCell label={t('Name')}>{user.name}</TableCell>
+                  <TableCell label={t('Card')}>{user.card || '—'}</TableCell>
+                  <TableCell label={t('Role')}>{user.is_admin ? t('Administrator') : user.other_role ? t('Special') : t('User')}</TableCell>
+                  <TableCell label={t('PIN')}>{user.has_pin ? t('Set') : t('Not set')}</TableCell>
+                  <TableCell label={t('Fingerprints')}>{user.fingers.length ? t('No. {list}', { list: user.fingers.join(', ') }) : t('None')}</TableCell>
                   <TableCell className="flex justify-end gap-2">
                     {(isAdmin || !(user.is_admin || user.other_role)) && (
                       <>
