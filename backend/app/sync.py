@@ -95,8 +95,20 @@ def _sync_once(k20: K20, settings: Settings) -> None:
         sync(k20, db)
 
 
+def quiet_seconds(now: datetime, windows: tuple[tuple[int, int], ...]) -> int:
+    """Seconds left in the current quiet window, or 0 outside all of them."""
+    second = now.hour * 3600 + now.minute * 60 + now.second
+    return max(
+        (end * 3600 - second for start, end in windows if start <= now.hour < end), default=0
+    )
+
+
 async def sync_loop(k20: K20, settings: Settings) -> None:
     while True:
+        if wait := quiet_seconds(datetime.now(), settings.quiet_hours):
+            log.info("quiet hours: next sync in %d minutes", wait // 60)
+            await asyncio.sleep(wait)
+            continue
         try:
             await asyncio.to_thread(_sync_once, k20, settings)
         except DeviceError as exc:

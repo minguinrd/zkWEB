@@ -62,3 +62,25 @@ def test_real_device_needs_ip(monkeypatch):
     monkeypatch.setenv("ADMIN_PASSWORD", "long enough password")
     with pytest.raises(ValueError, match="DEVICE_IP"):
         load_settings()
+
+
+@pytest.fixture
+def valid_env(monkeypatch):
+    monkeypatch.setenv("FAKE_DEVICE", "1")
+    monkeypatch.setenv("SESSION_SECRET", "x" * 32)
+    monkeypatch.setenv("ADMIN_PASSWORD", "long enough password")
+
+
+@pytest.mark.parametrize(
+    "value,expected", [("", ()), ("7-9, 13-15", ((7, 9), (13, 15))), ("0-24", ((0, 24),))]
+)
+def test_quiet_hours_setting(valid_env, monkeypatch, value, expected):
+    monkeypatch.setenv("QUIET_HOURS", value)
+    assert load_settings().quiet_hours == expected
+
+
+@pytest.mark.parametrize("value", ["9-7", "7", "7-25", "7am-9am", "22-6"])
+def test_bad_quiet_hours_are_explained(valid_env, monkeypatch, value):
+    monkeypatch.setenv("QUIET_HOURS", value)
+    with pytest.raises(ValueError, match="QUIET_HOURS"):
+        load_settings()

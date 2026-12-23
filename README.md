@@ -23,7 +23,8 @@ clean with `docker compose down -v`, which **deletes all stored history**.
 ## Good to know
 
 - When there are new punches, a sync locks the terminal while it reads all of them: about 14 seconds
-  for 43,500 punches. Raise `SYNC_MINUTES` if that gets in people's way. Without new punches it does
+  for 43,500 punches. Raise `SYNC_MINUTES`
+  or set `QUIET_HOURS` if that gets in people's way; "Sync now" works at any time. Without new punches it does
   not lock.
 - A user's ID cannot be changed, because their history is stored under it.
 - Deleting a user also deletes their fingerprints from the K20. Enroll fingerprints on the terminal.

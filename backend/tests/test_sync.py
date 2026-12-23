@@ -1,10 +1,11 @@
+import asyncio
 from datetime import datetime
 
 import pytest
 from zk.attendance import Attendance
 
 from app.device import DeviceError
-from app.sync import clear_punches, sync
+from app.sync import clear_punches, quiet_seconds, sync, sync_loop
 
 
 def count(db):
@@ -76,8 +77,6 @@ def test_terminal_is_unlocked_after_failed_read(k20, fake, db, monkeypatch):
 
 
 def test_loop_survives_errors_and_syncs_again(k20, settings, db, monkeypatch):
-    import asyncio
-
     import app.sync as module
 
     runs = []
@@ -137,3 +136,36 @@ def test_punches_after_a_clear_are_synced(k20, fake, db):
     clear_punches(k20, db)
     fake._punches = [Attendance("1", datetime(2026, 1, 5, 8, i), 1, 0) for i in range(20)]
     assert sync(k20, db) == 20
+
+
+@pytest.mark.parametrize(
+    "clock,seconds",
+    [
+        ((6, 59), 0),
+        ((7, 0), 7200),
+        ((8, 59), 60),
+        ((9, 0), 0),
+        ((13, 30), 5400),
+        ((15, 0), 0),
+    ],
+)
+def test_quiet_seconds(clock, seconds):
+    now = datetime(2026, 1, 5, *clock)
+    assert quiet_seconds(now, ((7, 9), (13, 15))) == seconds
+
+
+def test_loop_waits_out_quiet_hours(k20, settings, monkeypatch):
+    events = []
+
+    async def fake_sleep(seconds):
+        events.append(seconds)
+        if len(events) == 3:
+            raise asyncio.CancelledError
+
+    waits = iter([600, 0])
+    monkeypatch.setattr("app.sync.quiet_seconds", lambda *_: next(waits))
+    monkeypatch.setattr("app.sync.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("app.sync._sync_once", lambda *_: events.append("sync"))
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(sync_loop(k20, settings))
+    assert events == [600, "sync", settings.sync_minutes * 60]
