@@ -6,6 +6,7 @@ from threading import Lock
 from typing import Any
 
 from zk import ZK
+from zk.const import USER_ADMIN, USER_DEFAULT
 from zk.exception import ZKError
 
 from app.config import Settings
@@ -23,6 +24,36 @@ class DeviceError(Exception):
 
 class DeviceBusy(DeviceError):
     pass
+
+
+class UserExists(Exception):
+    pass
+
+
+class UserNotFound(Exception):
+    pass
+
+
+class InvalidUser(Exception):
+    pass
+
+
+def _find(conn: Any, user_id: str) -> Any:
+    for user in conn.get_users():
+        if user.user_id == user_id:
+            return user
+    raise UserNotFound(f"No user with ID {user_id} on the K20.")
+
+
+def _check_lengths(conn: Any, name: str, pin: str) -> None:
+    """pyzk cuts long values silently. Call after get_users(), which detects the format."""
+    name_bytes, pin_digits = (8, 5) if conn.user_packet_size == 28 else (24, 8)
+    if len(name.encode()) > name_bytes:
+        raise InvalidUser(
+            f"Name is too long: this K20 stores {name_bytes} bytes, and accented letters use 2."
+        )
+    if len(pin) > pin_digits:
+        raise InvalidUser(f"PIN is too long: this K20 stores {pin_digits} digits.")
 
 
 class K20:
@@ -63,6 +94,61 @@ class K20:
                 "punches": conn.records,
                 "fingers": conn.fingers,
             }
+
+    def list_users(self) -> list[dict]:
+        with self.session() as conn:
+            users = conn.get_users()
+            templates = conn.get_templates()
+        fingers: dict[int, list[int]] = {}
+        for template in templates:
+            fingers.setdefault(template.uid, []).append(template.fid)
+        return [
+            {
+                "user_id": u.user_id,
+                "name": u.name,
+                "card": u.card,
+                "is_admin": u.privilege == USER_ADMIN,
+                "has_pin": bool(u.password),
+                "fingers": sorted(fingers.get(u.uid, [])),
+            }
+            for u in users
+        ]
+
+    def create_user(self, user_id: str, name: str, card: int, pin: str, is_admin: bool) -> None:
+        with self.session() as conn:
+            if any(u.user_id == user_id for u in conn.get_users()):
+                raise UserExists(f"ID {user_id} is already in use on the K20.")
+            _check_lengths(conn, name, pin)
+            conn.set_user(
+                uid=conn.next_uid,
+                name=name,
+                privilege=USER_ADMIN if is_admin else USER_DEFAULT,
+                password=pin,
+                user_id=user_id,
+                card=card,
+            )
+
+    def update_user(
+        self, user_id: str, name: str, card: int, pin: str | None, is_admin: bool
+    ) -> None:
+        """Update a user; pin=None keeps the current PIN and "" removes it."""
+        with self.session() as conn:
+            user = _find(conn, user_id)
+            password = user.password if pin is None else pin
+            _check_lengths(conn, name, password)
+            conn.set_user(
+                uid=user.uid,
+                name=name,
+                privilege=USER_ADMIN if is_admin else USER_DEFAULT,
+                password=password,
+                group_id=user.group_id,
+                user_id=user_id,
+                card=card,
+            )
+
+    def delete_user(self, user_id: str) -> None:
+        with self.session() as conn:
+            conn.delete_user(uid=_find(conn, user_id).uid)
 
 
 def make_k20(settings: Settings) -> K20:
