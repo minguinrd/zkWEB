@@ -28,10 +28,11 @@ test('editing without a password keeps it', async () => {
   renderPage(<Accounts />)
   await userEvent.click(await screen.findByRole('button', { name: 'Edit vera' }))
   const dialog = await screen.findByRole('dialog')
-  await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Administrator' }))
+  await userEvent.click(within(dialog).getByRole('combobox', { name: 'Role' }))
+  await userEvent.click(await screen.findByRole('option', { name: 'Operator' }))
   await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
   await waitFor(() =>
-    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ role: 'admin', password: null }),
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ role: 'operator', password: null }),
   )
 })
 

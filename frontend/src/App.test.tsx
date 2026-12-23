@@ -58,3 +58,27 @@ test('changes the own password', async () => {
     }),
   )
 })
+
+test('an operator gets users and sync, but only for ordinary K20 users', async () => {
+  const person = { card: 0, has_pin: false, fingers: [], is_admin: false, other_role: false }
+  const calls = mockApi({
+    'GET /api/me': { username: 'olga', role: 'operator' },
+    'GET /api/status': status,
+    'GET /api/users': [
+      { ...person, user_id: '1', name: 'Ana', is_admin: true },
+      { ...person, user_id: '2', name: 'Luis' },
+      { ...person, user_id: '3', name: 'Marta', other_role: true },
+    ],
+  })
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Sync now' })).toBeVisible()
+  expect(calls.some((c) => c.path === '/api/backups')).toBe(false)
+  for (const name of ['Device', 'Accounts']) expect(screen.queryByRole('link', { name })).toBeNull()
+
+  await userEvent.click(screen.getByRole('link', { name: 'Users' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit Luis' }))
+  expect(await screen.findByLabelText('Name')).toBeVisible()
+  expect(screen.queryByRole('checkbox', { name: 'Device administrator' })).toBeNull()
+  for (const name of ['Edit Ana', 'Delete Ana', 'Edit Marta', 'Delete Marta'])
+    expect(screen.queryByRole('button', { name, hidden: true })).toBeNull()
+})

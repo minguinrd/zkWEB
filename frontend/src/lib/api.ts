@@ -1,4 +1,8 @@
-export type Me = { username: string; role: 'admin' | 'viewer' }
+/** From least to most access. */
+export const ROLES = { viewer: 'Viewer', operator: 'Operator', admin: 'Administrator' }
+export type Role = keyof typeof ROLES
+
+export type Me = { username: string; role: Role }
 export type Account = Me & { id: number }
 
 /** Same as in the backend's accounts.py. */

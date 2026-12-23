@@ -38,6 +38,10 @@ class InvalidUser(Exception):
     pass
 
 
+class ProtectedUser(Exception):
+    pass
+
+
 def _users(conn: Any) -> list[Any]:
     """pyzk returns [] on a bad reply; writing after that would overwrite slot 1."""
     users = conn.get_users()
@@ -51,6 +55,11 @@ def _find(conn: Any, user_id: str) -> Any:
         if user.user_id == user_id:
             return user
     raise UserNotFound(f"No user with ID {user_id} on the K20.")
+
+
+def _check_ordinary(user: Any) -> None:
+    if user.privilege != USER_DEFAULT:
+        raise ProtectedUser(f"{user.name} has a special role on the K20. Ask an administrator.")
 
 
 def _check_lengths(conn: Any, name: str, pin: str) -> None:
@@ -171,11 +180,22 @@ class K20:
             )
 
     def update_user(
-        self, user_id: str, name: str, card: int, pin: str | None, is_admin: bool
+        self,
+        user_id: str,
+        name: str,
+        card: int,
+        pin: str | None,
+        is_admin: bool,
+        ordinary_only: bool = False,
     ) -> None:
-        """Update a user; pin=None keeps the current PIN and "" removes it."""
+        """Update a user; pin=None keeps the current PIN and "" removes it.
+
+        ordinary_only refuses users with a special role on the K20.
+        """
         with self.session() as conn:
             user = _find(conn, user_id)
+            if ordinary_only:
+                _check_ordinary(user)
             password = user.password if pin is None else pin
             _check_lengths(conn, name, password)
             conn.set_user(
@@ -188,10 +208,12 @@ class K20:
                 card=card,
             )
 
-    def delete_user(self, user_id: str) -> str:
+    def delete_user(self, user_id: str, ordinary_only: bool = False) -> str:
         """Delete a user and return their name."""
         with self.session() as conn:
             user = _find(conn, user_id)
+            if ordinary_only:
+                _check_ordinary(user)
             conn.delete_user(uid=user.uid)
             return user.name
 

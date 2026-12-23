@@ -1,6 +1,9 @@
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
 
+from app.accounts import hash_password
 from app.main import create_app
 
 PASSWORD = "a long viewer password"
@@ -12,6 +15,13 @@ VIEWER_MAY = {
     ("GET", "/api/punches"),
     ("GET", "/api/daily"),
     ("GET", "/api/{report}.{ext}"),
+}
+OPERATOR_MAY = VIEWER_MAY | {
+    ("POST", "/api/sync"),
+    ("GET", "/api/users"),
+    ("POST", "/api/users"),
+    ("PUT", "/api/users/{user_id}"),
+    ("DELETE", "/api/users/{user_id}"),
 }
 PUBLIC = {("GET", "/api/health"), ("POST", "/api/login"), ("POST", "/api/logout")}
 
@@ -39,16 +49,27 @@ def viewer(client):
     return other
 
 
-def test_every_route_has_the_right_access(client, viewer, anon):
+@pytest.fixture
+def operator(client):
+    add(client, "olga", "operator")
+    other, status = login(client.app, "olga")
+    assert status == 204
+    return other
+
+
+def test_every_route_has_the_right_access(client, viewer, operator):
     spec = client.get("/openapi.json").json()["paths"]
     routes = {(m.upper(), path) for path, methods in spec.items() for m in methods}
-    assert VIEWER_MAY | PUBLIC < routes
+    assert OPERATOR_MAY | PUBLIC < routes
     stranger = TestClient(client.app)
     for method, path in routes - PUBLIC:
         url = path.format(user_id="1", account_id="1", day="2026-01-05", report="daily", ext="csv")
         assert stranger.request(method, url).status_code == 401, (method, path)
-        denied = viewer.request(method, url).status_code == 403
-        assert denied == ((method, path) not in VIEWER_MAY), (method, path)
+        for who, allowed in ((viewer, VIEWER_MAY), (operator, OPERATOR_MAY)):
+            if (method, path) == ("DELETE", "/api/users/{user_id}") and who is operator:
+                url = "/api/users/999"  # user 1 is a K20 administrator, refused for another reason
+            denied = who.request(method, url).status_code == 403
+            assert denied == ((method, path) not in allowed), (method, path)
 
 
 def test_me_and_first_admin(client):
@@ -142,3 +163,50 @@ def test_recovery_command_restores_an_admin(client, settings, db, monkeypatch):
     assert recovered.get("/api/me").json()["role"] == "admin"
     accounts.main(["brandnew"])
     assert login(client.app, "brandnew", "recovered password")[1] == 204
+
+
+def test_operator_manages_ordinary_k20_users(operator):
+    new = {"user_id": "50", "name": "Eva", "card": 0, "pin": "12", "is_admin": False}
+    assert operator.post("/api/users", json=new).status_code == 201
+    edit = {"name": "Eva M", "card": 5, "pin": None, "is_admin": False}
+    assert operator.put("/api/users/50", json=edit).status_code == 204
+    assert operator.delete("/api/users/50").status_code == 204
+
+
+def test_operator_cannot_gain_power_on_the_k20(operator, fake):
+    fake._users[2].privilege = 6  # another special role
+    before = [vars(u).copy() for u in fake.get_users()]
+    new = {"user_id": "50", "name": "Eva", "card": 0, "pin": "12", "is_admin": True}
+    assert operator.post("/api/users", json=new).status_code == 403
+    promote = {"name": "Luis", "card": 0, "pin": None, "is_admin": True}
+    assert operator.put("/api/users/2", json=promote).status_code == 403
+    steal = {"name": "Ana Torres", "card": 0, "pin": "1111", "is_admin": False}
+    for special in ("1", "3"):
+        assert operator.put(f"/api/users/{special}", json=steal).status_code == 403
+        assert operator.delete(f"/api/users/{special}").status_code == 403
+    assert [vars(u) for u in fake.get_users()] == before
+
+
+def test_database_from_before_operators_is_upgraded(settings, k20):
+    old = sqlite3.connect(settings.db_path)
+    old.executescript("""
+        CREATE TABLE accounts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('admin', 'viewer')),
+            version INTEGER NOT NULL DEFAULT 1
+        );
+    """)
+    row = ("admin", hash_password("the old password"), "admin", 4)
+    old.execute("INSERT INTO accounts (username, password, role, version) VALUES (?,?,?,?)", row)
+    old.execute("INSERT INTO accounts (username, password, role) VALUES ('gone', 'x', 'viewer')")
+    old.execute("DELETE FROM accounts WHERE username = 'gone'")
+    old.commit()
+    old.close()
+    for _ in range(2):  # the second start must change nothing
+        app = create_app(settings, k20)
+    admin, status = login(app, "admin", "the old password")
+    assert status == 204
+    assert add(admin, "olga", "operator").status_code == 201
+    assert ids(admin) == {"admin": 1, "olga": 3}  # 2 was used by a deleted account

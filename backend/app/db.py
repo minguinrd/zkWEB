@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,  -- never reused, so old sessions cannot match
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'viewer')),
+    role TEXT NOT NULL,  -- admin, operator or viewer; the API validates it
     version INTEGER NOT NULL DEFAULT 1  -- raised to end the account's sessions
 );
 CREATE TABLE IF NOT EXISTS sync_state (
@@ -28,6 +28,33 @@ CREATE TABLE IF NOT EXISTS sync_state (
 );
 INSERT OR IGNORE INTO sync_state (id) VALUES (1);
 """
+
+
+# The first version of the table allowed only two roles, and SQLite cannot drop a CHECK.
+# Copying the sequence keeps the IDs of deleted accounts from being used again.
+UPGRADE_ACCOUNTS = """
+BEGIN IMMEDIATE;
+CREATE TABLE accounts_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1
+);
+INSERT INTO accounts_new SELECT id, username, password, role, version FROM accounts;
+UPDATE sqlite_sequence SET seq = (SELECT seq FROM sqlite_sequence WHERE name = 'accounts')
+    WHERE name = 'accounts_new';
+DROP TABLE accounts;
+ALTER TABLE accounts_new RENAME TO accounts;
+COMMIT;
+"""
+
+
+def upgrade(db: sqlite3.Connection) -> None:
+    """Bring an older database up to date. Run once at startup."""
+    sql = db.execute("SELECT sql FROM sqlite_master WHERE name = 'accounts'").fetchone()[0]
+    if "CHECK (role IN" in sql:
+        db.executescript(UPGRADE_ACCOUNTS)
 
 
 def connect_db(path: str) -> sqlite3.Connection:

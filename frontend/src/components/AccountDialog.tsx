@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, type ReactElement, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -13,21 +12,26 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { type Account, MIN_PASSWORD, send } from '@/lib/api'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { type Account, MIN_PASSWORD, type Role, ROLES, send } from '@/lib/api'
 
 function AccountForm({ account, onDone }: { account?: Account; onDone: () => void }) {
   const queryClient = useQueryClient()
   const [username, setUsername] = useState(account?.username ?? '')
   const [password, setPassword] = useState('')
-  const [isAdmin, setIsAdmin] = useState(account?.role === 'admin')
+  const [role, setRole] = useState<Role>(account?.role ?? 'viewer')
 
   const save = useMutation({
-    mutationFn: () => {
-      const role = isAdmin ? 'admin' : 'viewer'
-      return account
+    mutationFn: () =>
+      account
         ? send('PUT', `/api/accounts/${account.id}`, { role, password: password || null })
-        : send('POST', '/api/accounts', { username, password, role })
-    },
+        : send('POST', '/api/accounts', { username, password, role }),
     onSuccess: () => {
       toast.success(`Account ${username} saved`)
       onDone()
@@ -74,9 +78,20 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
           At least {MIN_PASSWORD} characters.
         </p>
       </div>
-      <div className="flex items-center gap-2">
-        <Checkbox id="account-admin" checked={isAdmin} onCheckedChange={setIsAdmin} />
-        <Label htmlFor="account-admin">Administrator</Label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="account-role">Role</Label>
+        <Select items={ROLES} value={role} onValueChange={(value) => value && setRole(value)}>
+          <SelectTrigger id="account-role" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(ROLES).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {save.error && (
         <p role="alert" className="text-sm text-destructive">

@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useMe } from '@/lib/useMe'
+import { useCan } from '@/lib/useMe'
 import { cn } from '@/lib/utils'
 import { api, send, showTime, type Backup, type Status } from '@/lib/api'
 
@@ -70,7 +70,8 @@ const FULL_WARNING = 80
 
 export function Dashboard() {
   const queryClient = useQueryClient()
-  const isAdmin = useMe().data?.role === 'admin'
+  const canSync = useCan('operator')
+  const isAdmin = useCan('admin')
   const status = useQuery({
     queryKey: ['status'],
     queryFn: () => api<Status>('/api/status'),
@@ -90,7 +91,7 @@ export function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard">
-        {isAdmin && (
+        {canSync && (
           <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
             {sync.isPending ? 'Syncing…' : 'Sync now'}
           </Button>

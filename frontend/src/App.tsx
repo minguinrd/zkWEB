@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { AdminOnly, Layout } from '@/components/Layout'
+import { Layout, Require } from '@/components/Layout'
 import { Accounts } from '@/pages/Accounts'
 import { Attendance } from '@/pages/Attendance'
 import { Dashboard } from '@/pages/Dashboard'
@@ -19,8 +19,10 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="attendance" element={<Attendance />} />
             <Route path="reports" element={<Reports />} />
-            <Route element={<AdminOnly />}>
+            <Route element={<Require role="operator" />}>
               <Route path="users" element={<Users />} />
+            </Route>
+            <Route element={<Require role="admin" />}>
               <Route path="device" element={<Device />} />
               <Route path="accounts" element={<Accounts />} />
             </Route>

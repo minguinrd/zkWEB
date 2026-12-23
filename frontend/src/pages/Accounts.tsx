@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { type Account, api, send } from '@/lib/api'
+import { type Account, api, ROLES, send } from '@/lib/api'
 
 export function Accounts() {
   const queryClient = useQueryClient()
@@ -35,8 +35,9 @@ export function Accounts() {
         <AccountDialog trigger={<Button>Add account</Button>} />
       </PageHeader>
       <p className="text-sm text-muted-foreground">
-        People who can log in to this app. Administrators can do everything. Viewers can only see and
-        export attendance. The people who punch on the K20 are on the Users page.
+        People who can log in to this app. Viewers see and export attendance. Operators can also sync
+        and manage ordinary K20 users. Administrators can do everything. The people who punch on the
+        K20 are on the Users page.
       </p>
       {accounts.isPending && <Skeleton className="h-48" />}
       {accounts.error && <LoadError error={accounts.error} onRetry={() => accounts.refetch()} />}
@@ -55,7 +56,7 @@ export function Accounts() {
             {accounts.data.map((account) => (
               <TableRow key={account.id}>
                 <TableCell>{account.username}</TableCell>
-                <TableCell>{account.role === 'admin' ? 'Administrator' : 'Viewer'}</TableCell>
+                <TableCell>{ROLES[account.role]}</TableCell>
                 <TableCell className="flex justify-end gap-2">
                   <AccountDialog
                     account={account}

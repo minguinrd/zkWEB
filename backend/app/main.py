@@ -14,8 +14,17 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import accounts, reports
 from app.backup import backup_file, backup_loop, last_backup, list_backups
 from app.config import Settings, load_settings
-from app.db import connect_db
-from app.device import K20, DeviceBusy, DeviceError, InvalidUser, UserExists, UserNotFound, make_k20
+from app.db import connect_db, upgrade
+from app.device import (
+    K20,
+    DeviceBusy,
+    DeviceError,
+    InvalidUser,
+    ProtectedUser,
+    UserExists,
+    UserNotFound,
+    make_k20,
+)
 from app.sync import clear_punches, sync, sync_loop
 
 PAGE_SIZE = 50
@@ -29,7 +38,7 @@ class LoginBody(BaseModel):
     password: str
 
 
-Role = Literal["admin", "viewer"]
+Role = Literal["admin", "operator", "viewer"]
 Password = Annotated[str, Field(min_length=accounts.MIN_PASSWORD, max_length=200)]
 
 
@@ -97,6 +106,22 @@ def require_login(request: Request, db: Db) -> sqlite3.Row:
 Account = Annotated[sqlite3.Row, Depends(require_login)]
 
 
+def require_operator(account: Account) -> None:
+    if account["role"] not in ("admin", "operator"):
+        raise HTTPException(403, "Only an operator or an administrator can do this.")
+
+
+def check_k20_role(account: sqlite3.Row, is_admin: bool) -> bool:
+    """Whether the account is limited to ordinary K20 users.
+
+    A K20 administrator can wipe the terminal from its keypad, so operators cannot create one.
+    """
+    limited = account["role"] != "admin"
+    if limited and is_admin:
+        raise HTTPException(403, "Only an administrator can make someone a K20 administrator.")
+    return limited
+
+
 def require_admin(account: Account) -> None:
     if account["role"] != "admin":
         raise HTTPException(403, "Only an administrator can do this.")
@@ -104,6 +129,7 @@ def require_admin(account: Account) -> None:
 
 public = APIRouter(prefix="/api")
 private = APIRouter(prefix="/api", dependencies=[Depends(require_login)])
+operator = APIRouter(prefix="/api", dependencies=[Depends(require_operator)])
 admin = APIRouter(prefix="/api", dependencies=[Depends(require_admin)])
 
 
@@ -182,18 +208,19 @@ def status(request: Request, k20: Device, db: Db) -> dict:
     }
 
 
-@admin.post("/sync")
+@operator.post("/sync")
 def sync_now(k20: Device, db: Db) -> dict:
     return {"new": sync(k20, db)}
 
 
-@admin.get("/users")
+@operator.get("/users")
 def list_users(k20: Device) -> list[dict]:
     return k20.list_users()
 
 
-@admin.post("/users", status_code=201)
-def create_user(body: UserCreate, k20: Device, db: Db) -> None:
+@operator.post("/users", status_code=201)
+def create_user(body: UserCreate, account: Account, k20: Device, db: Db) -> None:
+    check_k20_role(account, body.is_admin)
     # History is stored by ID, so a new person on an old ID would inherit someone's punches.
     old = db.execute("SELECT name FROM people WHERE user_id = ?", (body.user_id,)).fetchone()
     if old and old["name"].casefold() != body.name.casefold():
@@ -204,14 +231,15 @@ def create_user(body: UserCreate, k20: Device, db: Db) -> None:
     k20.create_user(body.user_id, body.name, body.card, body.pin or "", body.is_admin)
 
 
-@admin.put("/users/{user_id}", status_code=204)
-def update_user(user_id: str, body: UserEdit, k20: Device) -> None:
-    k20.update_user(user_id, body.name, body.card, body.pin, body.is_admin)
+@operator.put("/users/{user_id}", status_code=204)
+def update_user(user_id: str, body: UserEdit, account: Account, k20: Device) -> None:
+    limited = check_k20_role(account, body.is_admin)
+    k20.update_user(user_id, body.name, body.card, body.pin, body.is_admin, limited)
 
 
-@admin.delete("/users/{user_id}", status_code=204)
-def delete_user(user_id: str, k20: Device, db: Db) -> None:
-    name = k20.delete_user(user_id)
+@operator.delete("/users/{user_id}", status_code=204)
+def delete_user(user_id: str, account: Account, k20: Device, db: Db) -> None:
+    name = k20.delete_user(user_id, ordinary_only=account["role"] != "admin")
     # They may never have been synced, and their punches still need a name.
     db.execute("INSERT OR IGNORE INTO people VALUES (?, ?)", (user_id, name))
     db.commit()
@@ -340,6 +368,7 @@ ERROR_STATUS = {
     UserExists: 409,
     UserNotFound: 404,
     InvalidUser: 422,
+    ProtectedUser: 403,
     accounts.AccountError: 409,
     accounts.AccountNotFound: 404,
 }
@@ -348,6 +377,7 @@ ERROR_STATUS = {
 def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
     device = k20 or make_k20(settings)
     with closing(connect_db(settings.db_path)) as db:
+        upgrade(db)
         accounts.ensure_admin(db, settings.admin_password)
 
     @asynccontextmanager
@@ -377,6 +407,7 @@ def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
         )
     app.include_router(public)
     app.include_router(private)
+    app.include_router(operator)
     app.include_router(admin)
     return app
 

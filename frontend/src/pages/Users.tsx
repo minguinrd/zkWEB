@@ -17,11 +17,13 @@ import {
 } from '@/components/ui/table'
 import { UserDialog } from '@/components/UserDialog'
 import { api, type DeviceUser, send } from '@/lib/api'
+import { useCan } from '@/lib/useMe'
 
 /** Lowercase without accents, so "pena" finds "Peña". */
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 export function Users() {
+  const isAdmin = useCan('admin')
   const [search, setSearch] = useState('')
   const queryClient = useQueryClient()
   const users = useQuery({
@@ -82,29 +84,33 @@ export function Users() {
                   <TableCell>{user.user_id}</TableCell>
                   <TableCell>{user.name}</TableCell>
                   <TableCell>{user.card || '—'}</TableCell>
-                  <TableCell>{user.is_admin ? 'Administrator' : 'User'}</TableCell>
+                  <TableCell>{user.is_admin ? 'Administrator' : user.other_role ? 'Special' : 'User'}</TableCell>
                   <TableCell>{user.has_pin ? 'Set' : 'Not set'}</TableCell>
                   <TableCell>{user.fingers.length ? `No. ${user.fingers.join(', ')}` : 'None'}</TableCell>
                   <TableCell className="flex justify-end gap-2">
-                    <UserDialog
-                      user={user}
-                      trigger={
-                        <Button variant="outline" size="sm" aria-label={`Edit ${user.name}`}>
-                          Edit
-                        </Button>
-                      }
-                    />
-                    <ConfirmDialog
-                      trigger={
-                        <Button variant="destructive" size="sm" aria-label={`Delete ${user.name}`}>
-                          Delete
-                        </Button>
-                      }
-                      title={`Delete ${user.name}?`}
-                      description="This removes the person and their fingerprints from the K20. Their punch history is kept here."
-                      confirmLabel="Delete"
-                      onConfirm={() => remove(user)}
-                    />
+                    {(isAdmin || !(user.is_admin || user.other_role)) && (
+                      <>
+                        <UserDialog
+                          user={user}
+                          trigger={
+                            <Button variant="outline" size="sm" aria-label={`Edit ${user.name}`}>
+                              Edit
+                            </Button>
+                          }
+                        />
+                        <ConfirmDialog
+                          trigger={
+                            <Button variant="destructive" size="sm" aria-label={`Delete ${user.name}`}>
+                              Delete
+                            </Button>
+                          }
+                          title={`Delete ${user.name}?`}
+                          description="This removes the person and their fingerprints from the K20. Their punch history is kept here."
+                          confirmLabel="Delete"
+                          onConfirm={() => remove(user)}
+                        />
+                      </>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

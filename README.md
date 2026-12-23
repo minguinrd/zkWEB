@@ -38,9 +38,12 @@ clean with `docker compose down -v`, which **deletes all stored history**.
 
 ## Accounts
 
-Administrators add accounts on the **Accounts** page. There are two roles:
+Administrators add accounts on the **Accounts** page. There are three roles:
 
 - **Administrator:** everything.
+- **Operator:** what viewers can, plus "Sync now" and adding, editing and deleting K20 users. Not
+  people with a special role on the K20: those can wipe the terminal from its keypad, so only
+  administrators can create or change them.
 - **Viewer:** the Dashboard, Attendance and Reports, with their exports. No changes, no card numbers
   and no backups.
 

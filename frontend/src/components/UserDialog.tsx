@@ -14,9 +14,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { type DeviceUser, send } from '@/lib/api'
+import { useCan } from '@/lib/useMe'
 
 function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
   const queryClient = useQueryClient()
+  const canMakeAdmin = useCan('admin')
   const [userId, setUserId] = useState(user?.user_id ?? '')
   const [name, setName] = useState(user?.name ?? '')
   const [card, setCard] = useState(user?.card ? String(user.card) : '')
@@ -106,10 +108,12 @@ function UserForm({ user, onDone }: { user?: DeviceUser; onDone: () => void }) {
           <Label htmlFor="user-remove-pin">Remove PIN</Label>
         </div>
       )}
-      <div className="flex items-center gap-2">
-        <Checkbox id="user-admin" checked={isAdmin} onCheckedChange={setIsAdmin} />
-        <Label htmlFor="user-admin">Device administrator</Label>
-      </div>
+      {canMakeAdmin && (
+        <div className="flex items-center gap-2">
+          <Checkbox id="user-admin" checked={isAdmin} onCheckedChange={setIsAdmin} />
+          <Label htmlFor="user-admin">Device administrator</Label>
+        </div>
+      )}
       {user?.other_role && (
         <p className="text-sm text-muted-foreground">
           This person has a special role on the K20. Saving replaces it with user or administrator.

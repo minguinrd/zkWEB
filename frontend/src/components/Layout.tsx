@@ -3,26 +3,38 @@ import { Navigate, NavLink, Outlet } from 'react-router'
 import { LoadError } from '@/components/LoadError'
 import { PasswordDialog } from '@/components/PasswordDialog'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { send } from '@/lib/api'
-import { useMe } from '@/lib/useMe'
+import { type Role, send } from '@/lib/api'
+import { useCan, useMe } from '@/lib/useMe'
 
-const LINKS = [
-  { to: '/', label: 'Dashboard' },
-  { to: '/users', label: 'Users', admin: true },
-  { to: '/attendance', label: 'Attendance' },
-  { to: '/reports', label: 'Reports' },
-  { to: '/device', label: 'Device', admin: true },
-  { to: '/accounts', label: 'Accounts', admin: true },
+const LINKS: { to: string; label: string; role: Role }[] = [
+  { to: '/', label: 'Dashboard', role: 'viewer' },
+  { to: '/users', label: 'Users', role: 'operator' },
+  { to: '/attendance', label: 'Attendance', role: 'viewer' },
+  { to: '/reports', label: 'Reports', role: 'viewer' },
+  { to: '/device', label: 'Device', role: 'admin' },
+  { to: '/accounts', label: 'Accounts', role: 'admin' },
 ]
 
-/** Wraps routes for administrators. The server enforces this too. */
-export function AdminOnly() {
-  return useMe().data?.role === 'admin' ? <Outlet /> : <Navigate to="/" replace />
+/** Wraps routes that need at least this role. */
+export function Require({ role }: { role: Role }) {
+  return useCan(role) ? <Outlet /> : <Navigate to="/" replace />
+}
+
+function NavItem({ to, label, role }: (typeof LINKS)[number]) {
+  if (!useCan(role)) return null
+  return (
+    <NavLink
+      to={to}
+      end
+      className={({ isActive }) => buttonVariants({ variant: isActive ? 'secondary' : 'ghost' })}
+    >
+      {label}
+    </NavLink>
+  )
 }
 
 export function Layout() {
   const me = useMe()
-  const links = LINKS.filter((link) => !link.admin || me.data?.role === 'admin')
   const logout = useMutation({
     mutationFn: () => send('POST', '/api/logout'),
     // A full page load also drops every cached answer.
@@ -34,17 +46,8 @@ export function Layout() {
       <header className="flex flex-wrap items-center gap-2 border-b pb-4">
         <span className="mr-4 font-semibold">zkWEB</span>
         <nav aria-label="Main" className="flex flex-1 flex-wrap gap-1">
-          {links.map(({ to, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              className={({ isActive }) =>
-                buttonVariants({ variant: isActive ? 'secondary' : 'ghost' })
-              }
-            >
-              {label}
-            </NavLink>
+          {LINKS.map((link) => (
+            <NavItem key={link.to} {...link} />
           ))}
         </nav>
         {me.data && <PasswordDialog username={me.data.username} />}

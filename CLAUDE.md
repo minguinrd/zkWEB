@@ -55,8 +55,10 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
 - Most days in the real data have a single punch and nobody presses the state keys, so do not treat
   one punch as an error.
 - `backend/app/accounts.py` holds the app's logins, which are not the K20's users. Routes go on one of
-  three routers in `main.py`: `public`, `private` (any account) or `admin`. A test checks the access
-  of every route: list the ones viewers may use in `VIEWER_MAY`.
+  four routers in `main.py`: `public`, `private` (any account), `operator` or `admin`. A test checks the access
+  of every route: update `VIEWER_MAY` or `OPERATOR_MAY`.
+- Operators must not gain power on the terminal: `check_k20_role` and `ordinary_only` guard that.
+- `connect_db` only creates missing tables. Changes to existing ones go in `upgrade()` in `db.py`.
 - Sessions carry the account's `version`; raising it logs the account out everywhere.
 - Timestamps are the device's local time, stored as naive ISO text. Never convert time zones.
 - Frontend: failed actions show a toast through the `MutationCache` in `src/Providers.tsx`;
