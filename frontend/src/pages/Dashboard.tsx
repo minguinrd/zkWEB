@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useMe } from '@/lib/useMe'
 import { cn } from '@/lib/utils'
 import { api, send, showTime, type Backup, type Status } from '@/lib/api'
 
@@ -38,7 +39,8 @@ function Backups() {
         <CardTitle>Backups</CardTitle>
         <CardDescription>
           One a day, and the last 5 are kept on this server. Download one now and then to keep a copy
-          elsewhere. They contain names and attendance.
+          elsewhere. They contain names, attendance and the app's
+          accounts.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
@@ -68,6 +70,7 @@ const FULL_WARNING = 80
 
 export function Dashboard() {
   const queryClient = useQueryClient()
+  const isAdmin = useMe().data?.role === 'admin'
   const status = useQuery({
     queryKey: ['status'],
     queryFn: () => api<Status>('/api/status'),
@@ -87,9 +90,11 @@ export function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard">
-        <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
-          {sync.isPending ? 'Syncing…' : 'Sync now'}
-        </Button>
+        {isAdmin && (
+          <Button disabled={sync.isPending} onClick={() => sync.mutate()}>
+            {sync.isPending ? 'Syncing…' : 'Sync now'}
+          </Button>
+        )}
       </PageHeader>
       {status.isPending && <Skeleton className="h-48" />}
       {status.error && <LoadError error={status.error} onRetry={() => status.refetch()} />}
@@ -156,7 +161,7 @@ export function Dashboard() {
               />
             )}
           </div>
-          <Backups />
+          {isAdmin && <Backups />}
         </>
       )}
     </>

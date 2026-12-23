@@ -4,7 +4,7 @@ Web app to manage one ZKTeco K20 attendance terminal: its users, its punches and
 Punches are copied into SQLite every few minutes, so the history survives even if the K20 is wiped.
 
 **Keep it on your local network.** The K20's protocol is not encrypted, and the web app is served
-over plain HTTP with a single password. Do not expose either to the internet.
+over plain HTTP, so passwords are not encrypted on the way. Do not expose either to the internet.
 
 ## Run
 
@@ -13,7 +13,7 @@ cp .env.example .env    # then set ADMIN_PASSWORD and SESSION_SECRET
 docker compose up --build -d
 ```
 
-Open <http://localhost:8080>. `FAKE_DEVICE=1` uses a simulated K20. For the real one, set
+Open <http://localhost:8080> and log in as `admin` with `ADMIN_PASSWORD`. `FAKE_DEVICE=1` uses a simulated K20. For the real one, set
 `FAKE_DEVICE=0` and `DEVICE_IP`, plus `DEVICE_COMM_KEY` if the terminal has one. Set `TZ` to your
 time zone (for example `America/New_York`): "Set clock" copies that local time to the K20.
 
@@ -36,6 +36,22 @@ clean with `docker compose down -v`, which **deletes all stored history**.
   `docker compose logs api`. Clearing the K20 removes it for good.
 - "State on device" is the state key pressed on the K20, or "—" if none was.
 
+## Accounts
+
+Administrators add accounts on the **Accounts** page. There are two roles:
+
+- **Administrator:** everything.
+- **Viewer:** the Dashboard, Attendance and Reports, with their exports. No changes, no card numbers
+  and no backups.
+
+People change their own password by clicking their name at the top. `ADMIN_PASSWORD` only sets the
+password of the first account; changing it later does nothing. If nobody can log in as an
+administrator, this sets a new password and makes the account an administrator:
+
+```sh
+docker compose exec api .venv/bin/python -m app.accounts admin
+```
+
 ## Reports and exports
 
 **Reports** shows one row per person and day: first punch, last punch, the time between them (breaks
@@ -49,8 +65,9 @@ that your browser can save as PDF (up to 10,000 rows).
 
 The app writes one backup a day to `BACKUP_DIR` (default `./backups`) and keeps the last 5. The
 Dashboard lists them for download and warns if they stop. They do not survive this server's disk
-failing, so download one now and then and keep it elsewhere. They contain names and attendance but no
-PINs or fingerprints. If the history ever shrinks, old backups are no longer deleted.
+failing, so download one now and then and keep it elsewhere. They contain names, attendance and this
+app's accounts (passwords only as salted hashes), but no PINs or fingerprints. Restoring one also
+brings back that day's accounts and passwords. If the history ever shrinks, old backups are no longer deleted.
 
 To restore one (this replaces the current history):
 

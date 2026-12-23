@@ -14,6 +14,13 @@ CREATE TABLE IF NOT EXISTS people (
     user_id TEXT PRIMARY KEY,
     name TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,  -- never reused, so old sessions cannot match
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'viewer')),
+    version INTEGER NOT NULL DEFAULT 1  -- raised to end the account's sessions
+);
 CREATE TABLE IF NOT EXISTS sync_state (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     last_success TEXT,

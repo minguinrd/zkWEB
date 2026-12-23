@@ -6,8 +6,15 @@ import { Providers } from '@/Providers'
 
 export type Call = { method: string; path: string; body: unknown }
 
-/** Answers fetch from a table such as {'GET /api/status': {...}} and records every call. */
-export function mockApi(routes: Record<string, unknown>) {
+/**
+ * Answers fetch from a table such as {'GET /api/status': {...}} and records every call.
+ * The person is an administrator unless the table says otherwise.
+ */
+export function mockApi(table: Record<string, unknown>) {
+  const routes: Record<string, unknown> = {
+    'GET /api/me': { username: 'admin', role: 'admin' },
+    ...table,
+  }
   const calls: Call[] = []
   vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
     const method = init.method ?? 'GET'

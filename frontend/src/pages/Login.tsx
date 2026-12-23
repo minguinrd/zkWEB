@@ -9,9 +9,10 @@ import { send } from '@/lib/api'
 
 export function Login() {
   const navigate = useNavigate()
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const login = useMutation({
-    mutationFn: () => send('POST', '/api/login', { password }),
+    mutationFn: () => send('POST', '/api/login', { username, password }),
     onSuccess: () => navigate('/'),
     meta: { inlineError: true },
   })
@@ -30,13 +31,24 @@ export function Login() {
         <CardContent>
           <form onSubmit={submit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                required
+                autoFocus
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
                 autoComplete="current-password"
                 required
-                autoFocus
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />

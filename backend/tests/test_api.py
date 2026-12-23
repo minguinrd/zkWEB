@@ -35,11 +35,13 @@ def test_login_required(anon, method, path):
 
 
 def test_wrong_password(anon):
-    assert anon.post("/api/login", json={"password": "contraseña"}).status_code == 401
+    for username in ("admin", "nobody"):
+        body = {"username": username, "password": "contraseña"}
+        assert anon.post("/api/login", json=body).status_code == 401
 
 
 def test_logout(client):
-    assert client.get("/api/me").status_code == 204
+    assert client.get("/api/me").status_code == 200
     client.post("/api/logout")
     assert client.get("/api/me").status_code == 401
 

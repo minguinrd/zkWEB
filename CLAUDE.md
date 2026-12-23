@@ -54,6 +54,10 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   in `main.py`.
 - Most days in the real data have a single punch and nobody presses the state keys, so do not treat
   one punch as an error.
+- `backend/app/accounts.py` holds the app's logins, which are not the K20's users. Routes go on one of
+  three routers in `main.py`: `public`, `private` (any account) or `admin`. A test checks the access
+  of every route: list the ones viewers may use in `VIEWER_MAY`.
+- Sessions carry the account's `version`; raising it logs the account out everywhere.
 - Timestamps are the device's local time, stored as naive ISO text. Never convert time zones.
 - Frontend: failed actions show a toast through the `MutationCache` in `src/Providers.tsx`;
   dialogs set `meta: { inlineError: true }` and show the error themselves. `src/components/ui/` is

@@ -1,3 +1,9 @@
+export type Me = { username: string; role: 'admin' | 'viewer' }
+export type Account = Me & { id: number }
+
+/** Same as in the backend's accounts.py. */
+export const MIN_PASSWORD = 12
+
 export type Status = {
   online: boolean
   device: {

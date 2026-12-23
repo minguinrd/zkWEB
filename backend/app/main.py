@@ -1,5 +1,4 @@
 import asyncio
-import hmac
 import logging
 import sqlite3
 from collections.abc import Iterator
@@ -12,7 +11,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import reports
+from app import accounts, reports
 from app.backup import backup_file, backup_loop, last_backup, list_backups
 from app.config import Settings, load_settings
 from app.db import connect_db
@@ -26,7 +25,28 @@ STATUS_WAIT = 2  # seconds the dashboard waits for a busy K20
 
 
 class LoginBody(BaseModel):
+    username: str
     password: str
+
+
+Role = Literal["admin", "viewer"]
+Password = Annotated[str, Field(min_length=accounts.MIN_PASSWORD, max_length=200)]
+
+
+class AccountCreate(BaseModel):
+    username: str = Field(pattern=r"^[A-Za-z0-9._-]{1,32}$")
+    password: Password
+    role: Role
+
+
+class AccountEdit(BaseModel):
+    role: Role
+    password: Password | None = None
+
+
+class OwnPassword(BaseModel):
+    current: str
+    new: Password
 
 
 Name = Annotated[
@@ -49,11 +69,6 @@ class ClearBody(BaseModel):
     confirm: Literal["CLEAR"]
 
 
-def require_login(request: Request) -> None:
-    if not request.session.get("admin"):
-        raise HTTPException(401, "Log in first.")
-
-
 def get_k20(request: Request) -> K20:
     return request.app.state.k20
 
@@ -66,8 +81,30 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
 Device = Annotated[K20, Depends(get_k20)]
 Db = Annotated[sqlite3.Connection, Depends(get_db)]
 
+
+def require_login(request: Request, db: Db) -> sqlite3.Row:
+    """The account behind the session, read each time so that changes apply at once."""
+    session = request.session
+    account = db.execute(
+        "SELECT * FROM accounts WHERE id = ? AND version = ?",
+        (session.get("account"), session.get("version")),
+    ).fetchone()
+    if not account:
+        raise HTTPException(401, "Log in first.")
+    return account
+
+
+Account = Annotated[sqlite3.Row, Depends(require_login)]
+
+
+def require_admin(account: Account) -> None:
+    if account["role"] != "admin":
+        raise HTTPException(403, "Only an administrator can do this.")
+
+
 public = APIRouter(prefix="/api")
 private = APIRouter(prefix="/api", dependencies=[Depends(require_login)])
+admin = APIRouter(prefix="/api", dependencies=[Depends(require_admin)])
 
 
 @public.get("/health")
@@ -76,11 +113,11 @@ def health() -> dict:
 
 
 @public.post("/login", status_code=204)
-def login(body: LoginBody, request: Request) -> None:
-    expected = request.app.state.settings.admin_password
-    if not hmac.compare_digest(body.password.encode(), expected.encode()):
-        raise HTTPException(401, "Wrong password.")
-    request.session["admin"] = True
+def login(body: LoginBody, request: Request, db: Db) -> None:
+    account = accounts.log_in(db, body.username, body.password)
+    if not account:
+        raise HTTPException(401, "Wrong username or password.")
+    request.session.update(account=account["id"], version=account["version"])
 
 
 @public.post("/logout", status_code=204)
@@ -88,9 +125,38 @@ def logout(request: Request) -> None:
     request.session.clear()
 
 
-@private.get("/me", status_code=204)
-def me() -> None:
-    pass
+@private.get("/me")
+def me(account: Account) -> dict:
+    return {"username": account["username"], "role": account["role"]}
+
+
+@private.put("/me/password", status_code=204)
+def change_own_password(body: OwnPassword, request: Request, account: Account, db: Db) -> None:
+    if not accounts.matches(body.current, account["password"]):
+        raise HTTPException(422, "The current password is wrong.")
+    request.session["version"] = accounts.set_password(db, account["id"], body.new)
+
+
+@admin.get("/accounts")
+def list_accounts(db: Db) -> list[dict]:
+    return accounts.list_accounts(db)
+
+
+@admin.post("/accounts", status_code=201)
+def create_account(body: AccountCreate, db: Db) -> None:
+    accounts.create(db, body.username, body.password, body.role)
+
+
+@admin.put("/accounts/{account_id}", status_code=204)
+def edit_account(account_id: int, body: AccountEdit, db: Db) -> None:
+    accounts.set_role(db, account_id, body.role)
+    if body.password:
+        accounts.set_password(db, account_id, body.password)
+
+
+@admin.delete("/accounts/{account_id}", status_code=204)
+def delete_account(account_id: int, db: Db) -> None:
+    accounts.delete(db, account_id)
 
 
 @private.get("/status")
@@ -116,17 +182,17 @@ def status(request: Request, k20: Device, db: Db) -> dict:
     }
 
 
-@private.post("/sync")
+@admin.post("/sync")
 def sync_now(k20: Device, db: Db) -> dict:
     return {"new": sync(k20, db)}
 
 
-@private.get("/users")
+@admin.get("/users")
 def list_users(k20: Device) -> list[dict]:
     return k20.list_users()
 
 
-@private.post("/users", status_code=201)
+@admin.post("/users", status_code=201)
 def create_user(body: UserCreate, k20: Device, db: Db) -> None:
     # History is stored by ID, so a new person on an old ID would inherit someone's punches.
     old = db.execute("SELECT name FROM people WHERE user_id = ?", (body.user_id,)).fetchone()
@@ -138,12 +204,12 @@ def create_user(body: UserCreate, k20: Device, db: Db) -> None:
     k20.create_user(body.user_id, body.name, body.card, body.pin or "", body.is_admin)
 
 
-@private.put("/users/{user_id}", status_code=204)
+@admin.put("/users/{user_id}", status_code=204)
 def update_user(user_id: str, body: UserEdit, k20: Device) -> None:
     k20.update_user(user_id, body.name, body.card, body.pin, body.is_admin)
 
 
-@private.delete("/users/{user_id}", status_code=204)
+@admin.delete("/users/{user_id}", status_code=204)
 def delete_user(user_id: str, k20: Device, db: Db) -> None:
     name = k20.delete_user(user_id)
     # They may never have been synced, and their punches still need a name.
@@ -239,12 +305,12 @@ def export(
     )
 
 
-@private.get("/backups")
+@admin.get("/backups")
 def backups(request: Request) -> list[dict]:
     return list_backups(request.app.state.settings)
 
 
-@private.get("/backups/{day}.db")
+@admin.get("/backups/{day}.db")
 def download_backup(day: date, request: Request) -> FileResponse:
     file = backup_file(request.app.state.settings, day)
     if not file.is_file():
@@ -252,28 +318,37 @@ def download_backup(day: date, request: Request) -> FileResponse:
     return FileResponse(file, filename=file.name)
 
 
-@private.post("/device/time", status_code=204)
+@admin.post("/device/time", status_code=204)
 def set_time(k20: Device) -> None:
     with k20.session() as conn:
         conn.set_time(datetime.now())
 
 
-@private.post("/device/restart", status_code=204)
+@admin.post("/device/restart", status_code=204)
 def restart(k20: Device) -> None:
     with k20.session() as conn:
         conn.restart()
 
 
-@private.post("/device/clear-punches")
+@admin.post("/device/clear-punches")
 def clear(body: ClearBody, k20: Device, db: Db) -> dict:
     return {"cleared": clear_punches(k20, db)}
 
 
-ERROR_STATUS = {DeviceError: 503, UserExists: 409, UserNotFound: 404, InvalidUser: 422}
+ERROR_STATUS = {
+    DeviceError: 503,
+    UserExists: 409,
+    UserNotFound: 404,
+    InvalidUser: 422,
+    accounts.AccountError: 409,
+    accounts.AccountNotFound: 404,
+}
 
 
 def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
     device = k20 or make_k20(settings)
+    with closing(connect_db(settings.db_path)) as db:
+        accounts.ensure_admin(db, settings.admin_password)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -302,6 +377,7 @@ def create_app(settings: Settings, k20: K20 | None = None) -> FastAPI:
         )
     app.include_router(public)
     app.include_router(private)
+    app.include_router(admin)
     return app
 
 

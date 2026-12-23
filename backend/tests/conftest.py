@@ -8,6 +8,11 @@ from app.fake_zk import FakeZK
 from app.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def fast_hashing(monkeypatch):
+    monkeypatch.setattr("app.accounts.SCRYPT_N", 2)
+
+
 @pytest.fixture
 def settings(tmp_path):
     return Settings(
@@ -43,6 +48,8 @@ def anon(settings, k20):
 
 @pytest.fixture
 def client(anon, settings):
-    response = anon.post("/api/login", json={"password": settings.admin_password})
+    response = anon.post(
+        "/api/login", json={"username": "admin", "password": settings.admin_password}
+    )
     assert response.status_code == 204
     return anon
