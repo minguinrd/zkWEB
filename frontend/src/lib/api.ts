@@ -101,4 +101,9 @@ export function send<T = void>(method: string, path: string, body?: unknown): Pr
 }
 
 /** Device times are local to the K20. Show them as stored; never convert time zones. */
-export const showTime = (iso: string | null) => (iso ? iso.replace('T', ' ') : t('Never'))
+export function showTime(iso: string | null) {
+  if (!iso) return t('Never')
+  const [date, time] = iso.split('T')
+  const hour = Number(time.slice(0, 2))
+  return `${date} ${hour % 12 || 12}${time.slice(2)} ${hour < 12 ? 'AM' : 'PM'}`
+}

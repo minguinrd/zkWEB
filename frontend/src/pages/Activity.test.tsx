@@ -17,7 +17,7 @@ test('shows who did what and when, and turns pages', async () => {
   })
   renderPage(<Activity />)
   const row = await screen.findByRole('row', { name: /olga/ })
-  expect(row).toHaveTextContent('2026-12-23 13:20:05olgaDeleted K20 userEva (50)')
+  expect(row).toHaveTextContent('2026-12-23 1:20:05 PMolgaDeleted K20 userEva (50)')
   expect(screen.getByRole('row', { name: /vera/ })).toHaveTextContent('—')
   expect(screen.getByText('Page 1 of 2')).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: 'Next' }))

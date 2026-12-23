@@ -330,8 +330,20 @@ def daily(db: Db, filters: PunchFilter, page: Page = 1) -> dict:
 
 
 REPORTS = {
-    "punches": ("Punches", reports.PUNCHES, reports.PUNCH_COLUMNS, reports.punch_row, "%H:%M:%S"),
-    "daily": ("Daily attendance", reports.DAILY, reports.DAILY_COLUMNS, reports.daily_row, "%H:%M"),
+    "punches": (
+        "Punches",
+        reports.PUNCHES,
+        reports.PUNCH_COLUMNS,
+        reports.punch_row,
+        "%I:%M:%S %p",
+    ),
+    "daily": (
+        "Daily attendance",
+        reports.DAILY,
+        reports.DAILY_COLUMNS,
+        reports.daily_row,
+        "%I:%M %p",
+    ),
 }
 TOO_LONG = "{:,} rows are too many to print. Choose a shorter period or one person."
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

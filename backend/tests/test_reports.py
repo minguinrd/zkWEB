@@ -5,6 +5,8 @@ from datetime import date, datetime, time, timedelta
 import pytest
 from openpyxl import load_workbook
 
+from app import reports
+
 EXPORTS = ["/api/punches", "/api/daily"]
 
 
@@ -33,13 +35,13 @@ def test_daily_rows(client, history):
         "user_id": "7",
         "name": "Luis Peña",
         "date": "2026-01-05",
-        "first": "07:58",
-        "last": "16:03",
+        "first": "7:58 AM",
+        "last": "4:03 PM",
         "hours": "8:05",
-        "times": "07:58, 12:01, 16:03",
+        "times": "7:58 AM, 12:01 PM, 4:03 PM",
     }
-    assert (eva["first"], eva["last"], eva["hours"]) == ("08:10", None, None)
-    assert (twice["first"], twice["last"], twice["times"]) == ("08:00", None, "08:00, 08:04")
+    assert (eva["first"], eva["last"], eva["hours"]) == ("8:10 AM", None, None)
+    assert (twice["first"], twice["last"], twice["times"]) == ("8:00 AM", None, "8:00 AM, 8:04 AM")
 
 
 def test_daily_filters_and_pages(client, db, history):
@@ -84,7 +86,7 @@ def test_daily_csv(client, history):
     rows = list(csv.reader(io.StringIO(text)))
     assert rows[2][1] == "'=1+1"
     assert rows[3] == [
-        "7", "Luis Peña", "2026-01-05", "07:58", "16:03", "8:05", "07:58, 12:01, 16:03"
+        "7", "Luis Peña", "2026-01-05", "7:58 AM", "4:03 PM", "8:05", "7:58 AM, 12:01 PM, 4:03 PM"
     ]  # fmt: skip
 
 
@@ -92,8 +94,8 @@ def test_punches_csv(client, history):
     text = client.get("/api/punches.csv", params={"user_id": "7"}).content.decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(text)))
     assert rows[0] == ["ID", "Name", "Date", "Time", "State", "Verify code"]
-    assert rows[1] == ["7", "Luis Peña", "2026-01-05", "16:03:40", "", "1"]
-    assert rows[2][3] == "12:01:00"
+    assert rows[1] == ["7", "Luis Peña", "2026-01-05", "4:03:40 PM", "", "1"]
+    assert rows[2][3] == "12:01:00 PM"
 
 
 @pytest.mark.parametrize("path", EXPORTS)
@@ -119,3 +121,15 @@ def test_exports_need_login_and_a_known_format(anon, client, path):
     client.post("/api/logout")
     for ext in ("csv", "xlsx", "html"):
         assert client.get(f"{path}.{ext}").status_code == 401
+
+
+def test_midnight_and_noon():
+    shown = [reports.text(time(h, 5)) for h in (0, 1, 11, 12, 13, 23)]
+    assert shown == ["12:05 AM", "1:05 AM", "11:05 AM", "12:05 PM", "1:05 PM", "11:05 PM"]
+
+
+def test_excel_shows_am_pm_but_keeps_real_times(client, history):
+    book = load_workbook(io.BytesIO(client.get("/api/daily.xlsx").content))
+    cell = next(r for r in book.active.iter_rows() if r[1].value == "Luis Peña")[3]
+    assert cell.value == time(7, 58)
+    assert cell.number_format == "h:mm:ss AM/PM"

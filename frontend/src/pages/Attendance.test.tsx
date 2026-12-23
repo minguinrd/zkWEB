@@ -12,7 +12,7 @@ test('filters from the URL reach the list and the export', async () => {
     'GET /api/punches': { items: [punch], total: 120 },
   })
   renderPage(<Attendance />, '/attendance?user_id=2&from=2026-01-05&to=2026-01-05&page=2')
-  expect(await screen.findByText('2026-01-05 23:59:00')).toBeVisible()
+  expect(await screen.findByText('2026-01-05 11:59:00 PM')).toBeVisible()
   expect(screen.getByText('Page 2 of 3')).toBeVisible()
   expect(calls.find((c) => c.path.startsWith('/api/punches?'))?.path).toBe(
     '/api/punches?user_id=2&from=2026-01-05&to=2026-01-05&page=2',

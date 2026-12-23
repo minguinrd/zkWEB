@@ -7,10 +7,10 @@ const day = {
   user_id: '2',
   name: 'Luis Peña',
   date: '2026-01-05',
-  first: '07:58',
-  last: '16:03',
+  first: '7:58 AM',
+  last: '4:03 PM',
   hours: '8:05',
-  times: '07:58, 12:01, 16:03',
+  times: '7:58 AM, 12:01 PM, 4:03 PM',
 }
 
 test('shows each day and offers every export with the same filters', async () => {

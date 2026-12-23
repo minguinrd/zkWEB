@@ -61,11 +61,11 @@ def daily_row(r: sqlite3.Row) -> list[Any]:
         first.time(),
         last.time() if left else None,
         last - first if left else None,
-        r["times"],
+        ", ".join(text(time.fromisoformat(t)) for t in r["times"].split(", ")),
     ]
 
 
-def text(value: Any, clock: str = "%H:%M") -> str:
+def text(value: Any, clock: str = "%I:%M %p") -> str:
     """A cell as shown on paper and in CSV."""
     if value is None:
         return ""
@@ -73,7 +73,7 @@ def text(value: Any, clock: str = "%H:%M") -> str:
         minutes = int(value.total_seconds()) // 60
         return f"{minutes // 60}:{minutes % 60:02}"
     if isinstance(value, time):
-        return value.strftime(clock)
+        return value.strftime(clock).lstrip("0")
     return str(value)
 
 
@@ -97,7 +97,7 @@ def to_xlsx(columns: list[str], rows: Iterable[list[Any]]) -> bytes:
     sheet = book.add_worksheet()
     formats = {
         date: book.add_format({"num_format": "yyyy-mm-dd"}),
-        time: book.add_format({"num_format": "hh:mm:ss"}),
+        time: book.add_format({"num_format": "h:mm:ss AM/PM"}),
         timedelta: book.add_format({"num_format": "[h]:mm"}),
     }
     sheet.write_row(0, 0, columns, book.add_format({"bold": True}))

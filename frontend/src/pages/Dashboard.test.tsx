@@ -33,7 +33,7 @@ test('offline device still shows the error and stored history', async () => {
   expect(await screen.findByText('Offline')).toBeVisible()
   expect(screen.getByText(/timed out/)).toBeVisible()
   expect(screen.getByText('1234')).toBeVisible()
-  expect(screen.getByText('2026-12-23 08:05:00')).toBeVisible()
+  expect(screen.getByText('2026-12-23 8:05:00 AM')).toBeVisible()
 })
 
 test('sync now reports how many punches are new', async () => {
