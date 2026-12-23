@@ -55,6 +55,14 @@ administrator, this sets a new password and makes the account an administrator:
 docker compose exec api .venv/bin/python -m app.accounts admin
 ```
 
+## Activity log
+
+The **Activity** page (administrators only) shows who added, edited or deleted K20 users and
+accounts, changed their password, set the clock, restarted the K20, cleared its punches or
+downloaded a backup, and when. It never shows PINs, card numbers or passwords. "Not confirmed by the
+K20" means the connection failed, so check whether the change was made. Changes made on the K20's
+own keypad, logins and syncs are not recorded. Entries are never deleted.
+
 ## Reports and exports
 
 **Reports** shows one row per person and day: first punch, last punch, the time between them (breaks

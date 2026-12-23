@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import accounts, reports
+from app.activity import recorded
 from app.backup import backup_file, backup_loop, last_backup, list_backups
 from app.config import Settings, load_settings
 from app.db import connect_db, upgrade
@@ -133,6 +134,17 @@ operator = APIRouter(prefix="/api", dependencies=[Depends(require_operator)])
 admin = APIRouter(prefix="/api", dependencies=[Depends(require_admin)])
 
 
+Page = Annotated[int, Query(ge=1, le=10**9)]
+
+
+def fetch_page(db: sqlite3.Connection, sql: str, filters: tuple, page: int) -> tuple[list, int]:
+    where, params = filters
+    query = sql.format(where)
+    rows = db.execute(f"{query} LIMIT ? OFFSET ?", [*params, PAGE_SIZE, (page - 1) * PAGE_SIZE])
+    total = db.execute(f"SELECT count(*) FROM ({query})", params).fetchone()[0]
+    return rows.fetchall(), total
+
+
 @public.get("/health")
 def health() -> dict:
     return {"ok": True}
@@ -160,7 +172,8 @@ def me(account: Account) -> dict:
 def change_own_password(body: OwnPassword, request: Request, account: Account, db: Db) -> None:
     if not accounts.matches(body.current, account["password"]):
         raise HTTPException(422, "The current password is wrong.")
-    request.session["version"] = accounts.set_password(db, account["id"], body.new)
+    with recorded(db, account, "Changed own password"):
+        request.session["version"] = accounts.set_password(db, account["id"], body.new)
 
 
 @admin.get("/accounts")
@@ -169,20 +182,33 @@ def list_accounts(db: Db) -> list[dict]:
 
 
 @admin.post("/accounts", status_code=201)
-def create_account(body: AccountCreate, db: Db) -> None:
-    accounts.create(db, body.username, body.password, body.role)
+def create_account(body: AccountCreate, account: Account, db: Db) -> None:
+    with recorded(db, account, "Added account", f"{body.username}, {body.role}"):
+        accounts.create(db, body.username, body.password, body.role)
 
 
 @admin.put("/accounts/{account_id}", status_code=204)
-def edit_account(account_id: int, body: AccountEdit, db: Db) -> None:
-    accounts.set_role(db, account_id, body.role)
-    if body.password:
-        accounts.set_password(db, account_id, body.password)
+def edit_account(account_id: int, body: AccountEdit, account: Account, db: Db) -> None:
+    old = accounts.get(db, account_id)
+    changes = [f"role {old['role']} to {body.role}"] if body.role != old["role"] else []
+    changes += ["password"] if body.password else []
+    detail = f"{old['username']}: {', '.join(changes) or 'no changes'}"
+    with recorded(db, account, "Edited account", detail):
+        accounts.set_role(db, account_id, body.role)
+        if body.password:
+            accounts.set_password(db, account_id, body.password)
 
 
 @admin.delete("/accounts/{account_id}", status_code=204)
-def delete_account(account_id: int, db: Db) -> None:
-    accounts.delete(db, account_id)
+def delete_account(account_id: int, account: Account, db: Db) -> None:
+    with recorded(db, account, "Deleted account", accounts.get(db, account_id)["username"]):
+        accounts.delete(db, account_id)
+
+
+@admin.get("/activity")
+def list_activity(db: Db, page: Page = 1) -> dict:
+    rows, total = fetch_page(db, reports.ACTIVITY, ("1", []), page)
+    return {"items": [dict(r) for r in rows], "total": total}
 
 
 @private.get("/status")
@@ -228,18 +254,24 @@ def create_user(body: UserCreate, account: Account, k20: Device, db: Db) -> None
             f"ID {body.user_id} belongs to {old['name']} in the history. Use another ID, "
             f"or enter the name {old['name']} to add the same person again."
         )
-    k20.create_user(body.user_id, body.name, body.card, body.pin or "", body.is_admin)
+    with recorded(db, account, "Added K20 user", f"{body.name} ({body.user_id})"):
+        k20.create_user(body.user_id, body.name, body.card, body.pin or "", body.is_admin)
 
 
 @operator.put("/users/{user_id}", status_code=204)
-def update_user(user_id: str, body: UserEdit, account: Account, k20: Device) -> None:
+def update_user(user_id: str, body: UserEdit, account: Account, k20: Device, db: Db) -> None:
     limited = check_k20_role(account, body.is_admin)
-    k20.update_user(user_id, body.name, body.card, body.pin, body.is_admin, limited)
+    who = f"{body.name} ({user_id})"
+    with recorded(db, account, "Edited K20 user", who) as entry:
+        changes = k20.update_user(user_id, body.name, body.card, body.pin, body.is_admin, limited)
+        entry.detail = f"{who}: {', '.join(changes) or 'no changes'}"
 
 
 @operator.delete("/users/{user_id}", status_code=204)
 def delete_user(user_id: str, account: Account, k20: Device, db: Db) -> None:
-    name = k20.delete_user(user_id, ordinary_only=account["role"] != "admin")
+    with recorded(db, account, "Deleted K20 user", f"ID {user_id}") as entry:
+        name = k20.delete_user(user_id, ordinary_only=account["role"] != "admin")
+        entry.detail = f"{name} ({user_id})"
     # They may never have been synced, and their punches still need a name.
     db.execute("INSERT OR IGNORE INTO people VALUES (?, ?)", (user_id, name))
     db.commit()
@@ -269,16 +301,6 @@ def punch_filter(
 
 
 PunchFilter = Annotated[tuple[str, list[str]], Depends(punch_filter)]
-
-Page = Annotated[int, Query(ge=1, le=10**9)]
-
-
-def fetch_page(db: sqlite3.Connection, sql: str, filters: tuple, page: int) -> tuple[list, int]:
-    where, params = filters
-    query = sql.format(where)
-    rows = db.execute(f"{query} LIMIT ? OFFSET ?", [*params, PAGE_SIZE, (page - 1) * PAGE_SIZE])
-    total = db.execute(f"SELECT count(*) FROM ({query})", params).fetchone()[0]
-    return rows.fetchall(), total
 
 
 @private.get("/punches")
@@ -339,28 +361,32 @@ def backups(request: Request) -> list[dict]:
 
 
 @admin.get("/backups/{day}.db")
-def download_backup(day: date, request: Request) -> FileResponse:
+def download_backup(day: date, request: Request, account: Account, db: Db) -> FileResponse:
     file = backup_file(request.app.state.settings, day)
     if not file.is_file():
         raise HTTPException(404, f"There is no backup from {day}.")
-    return FileResponse(file, filename=file.name)
+    with recorded(db, account, "Downloaded backup", str(day)):
+        return FileResponse(file, filename=file.name)
 
 
 @admin.post("/device/time", status_code=204)
-def set_time(k20: Device) -> None:
-    with k20.session() as conn:
+def set_time(account: Account, k20: Device, db: Db) -> None:
+    with recorded(db, account, "Set K20 clock"), k20.session() as conn:
         conn.set_time(datetime.now())
 
 
 @admin.post("/device/restart", status_code=204)
-def restart(k20: Device) -> None:
-    with k20.session() as conn:
+def restart(account: Account, k20: Device, db: Db) -> None:
+    with recorded(db, account, "Restarted K20"), k20.session() as conn:
         conn.restart()
 
 
 @admin.post("/device/clear-punches")
-def clear(body: ClearBody, k20: Device, db: Db) -> dict:
-    return {"cleared": clear_punches(k20, db)}
+def clear(body: ClearBody, account: Account, k20: Device, db: Db) -> dict:
+    with recorded(db, account, "Cleared punches from K20") as entry:
+        cleared = clear_punches(k20, db)
+        entry.detail = f"{cleared} punches"
+    return {"cleared": cleared}
 
 
 ERROR_STATUS = {

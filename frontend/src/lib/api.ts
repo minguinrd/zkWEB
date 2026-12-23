@@ -5,6 +5,8 @@ export type Role = keyof typeof ROLES
 export type Me = { username: string; role: Role }
 export type Account = Me & { id: number }
 
+export type ActivityEntry = { at: string; username: string; action: string; detail: string }
+
 /** Same as in the backend's accounts.py. */
 export const MIN_PASSWORD = 12
 

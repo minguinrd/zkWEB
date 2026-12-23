@@ -21,6 +21,13 @@ CREATE TABLE IF NOT EXISTS accounts (
     role TEXT NOT NULL,  -- admin, operator or viewer; the API validates it
     version INTEGER NOT NULL DEFAULT 1  -- raised to end the account's sessions
 );
+CREATE TABLE IF NOT EXISTS activity (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
+    username TEXT NOT NULL,  -- text, so that entries outlive the account
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS sync_state (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     last_success TEXT,

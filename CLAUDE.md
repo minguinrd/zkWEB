@@ -59,6 +59,8 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
   of every route: update `VIEWER_MAY` or `OPERATOR_MAY`.
 - Operators must not gain power on the terminal: `check_k20_role` and `ordinary_only` guard that.
 - `connect_db` only creates missing tables. Changes to existing ones go in `upgrade()` in `db.py`.
+- Routes that change something wrap the change in `recorded()` from `backend/app/activity.py`, which
+  fills the Activity page. Never put PINs, card numbers or passwords in its `detail`.
 - Sessions carry the account's `version`; raising it logs the account out everywhere.
 - Timestamps are the device's local time, stored as naive ISO text. Never convert time zones.
 - Frontend: failed actions show a toast through the `MutationCache` in `src/Providers.tsx`;

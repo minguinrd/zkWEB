@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Layout, Require } from '@/components/Layout'
 import { Accounts } from '@/pages/Accounts'
+import { Activity } from '@/pages/Activity'
 import { Attendance } from '@/pages/Attendance'
 import { Dashboard } from '@/pages/Dashboard'
 import { Device } from '@/pages/Device'
@@ -25,6 +26,7 @@ export default function App() {
             <Route element={<Require role="admin" />}>
               <Route path="device" element={<Device />} />
               <Route path="accounts" element={<Accounts />} />
+              <Route path="activity" element={<Activity />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

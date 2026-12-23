@@ -187,8 +187,10 @@ class K20:
         pin: str | None,
         is_admin: bool,
         ordinary_only: bool = False,
-    ) -> None:
+    ) -> list[str]:
         """Update a user; pin=None keeps the current PIN and "" removes it.
+
+        Returns what changed, in words, without PINs or card numbers.
 
         ordinary_only refuses users with a special role on the K20.
         """
@@ -207,6 +209,16 @@ class K20:
                 user_id=user_id,
                 card=card,
             )
+            was_admin = user.privilege == USER_ADMIN
+            changes = {
+                f"name was {user.name}": name != user.name,
+                "card": card != user.card,
+                "PIN": password != user.password,
+                "now K20 administrator": is_admin and not was_admin,
+                "no longer K20 administrator": was_admin and not is_admin,
+                "special role removed": user.privilege not in (USER_ADMIN, USER_DEFAULT),
+            }
+            return [text for text, changed in changes.items() if changed]
 
     def delete_user(self, user_id: str, ordinary_only: bool = False) -> str:
         """Delete a user and return their name."""

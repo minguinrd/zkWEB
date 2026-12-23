@@ -24,7 +24,7 @@ test('a viewer sees no admin pages, sync button or backups', async () => {
   render(<App />)
   expect(await screen.findByText('Stored punches')).toBeVisible()
   expect(screen.getByRole('link', { name: 'Reports' })).toBeVisible()
-  for (const name of ['Users', 'Device', 'Accounts'])
+  for (const name of ['Users', 'Device', 'Accounts', 'Activity'])
     expect(screen.queryByRole('link', { name })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull()
   expect(calls.some((c) => c.path === '/api/backups')).toBe(false)
@@ -41,6 +41,7 @@ test('an administrator sees every page', async () => {
   mockApi({ 'GET /api/status': status, 'GET /api/backups': [] })
   render(<App />)
   expect(await screen.findByRole('link', { name: 'Accounts' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Activity' })).toBeVisible()
   expect(await screen.findByRole('button', { name: 'Sync now' })).toBeVisible()
 })
 
@@ -73,7 +74,8 @@ test('an operator gets users and sync, but only for ordinary K20 users', async (
   render(<App />)
   expect(await screen.findByRole('button', { name: 'Sync now' })).toBeVisible()
   expect(calls.some((c) => c.path === '/api/backups')).toBe(false)
-  for (const name of ['Device', 'Accounts']) expect(screen.queryByRole('link', { name })).toBeNull()
+  for (const name of ['Device', 'Accounts', 'Activity'])
+    expect(screen.queryByRole('link', { name })).toBeNull()
 
   await userEvent.click(screen.getByRole('link', { name: 'Users' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Edit Luis' }))

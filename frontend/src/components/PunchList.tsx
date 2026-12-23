@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { LoadError } from '@/components/LoadError'
 import { PageHeader } from '@/components/PageHeader'
+import { Pager } from '@/components/Pager'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,8 +25,6 @@ import {
 import { api, type Person } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type Filters, useFilters } from '@/lib/useFilters'
-
-const PAGE_SIZE = 50
 
 function FilterBar({ filters, setFilter, clear }: Filters) {
   const people = useQuery({ queryKey: ['people'], queryFn: () => api<Person[]>('/api/people') })
@@ -91,7 +90,6 @@ export function PunchList<Row extends Person>({ title, path, columns, children }
     queryFn: () => api<{ items: Row[]; total: number }>(`${path}?${query}`),
     placeholderData: keepPreviousData,
   })
-  const pages = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE))
   const secondary = cn(buttonVariants({ variant: 'outline' })) // cn drops the overridden border
 
   return (
@@ -142,22 +140,7 @@ export function PunchList<Row extends Person>({ title, path, columns, children }
               ))}
             </TableBody>
           </Table>
-          <div className="flex items-center justify-end gap-2 text-sm">
-            <span>
-              Page {page} of {pages}
-            </span>
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= pages}
-              onClick={() => goTo(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
+          <Pager page={page} total={list.data.total} goTo={goTo} />
         </>
       )}
     </>

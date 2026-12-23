@@ -13,6 +13,7 @@ const LINKS: { to: string; label: string; role: Role }[] = [
   { to: '/reports', label: 'Reports', role: 'viewer' },
   { to: '/device', label: 'Device', role: 'admin' },
   { to: '/accounts', label: 'Accounts', role: 'admin' },
+  { to: '/activity', label: 'Activity', role: 'admin' },
 ]
 
 /** Wraps routes that need at least this role. */

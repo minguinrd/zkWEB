@@ -11,6 +11,7 @@ import sys
 from contextlib import closing
 from getpass import getpass
 
+from app import activity
 from app.db import connect_db
 
 MIN_PASSWORD = 12
@@ -57,6 +58,13 @@ def log_in(db: sqlite3.Connection, username: str, password: str) -> sqlite3.Row 
     account = db.execute("SELECT * FROM accounts WHERE username = ?", (username,)).fetchone()
     ok = matches(password, account["password"] if account else NOBODY)
     return account if ok else None
+
+
+def get(db: sqlite3.Connection, account_id: int) -> sqlite3.Row:
+    row = db.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+    if not row:
+        raise AccountNotFound("That account no longer exists.")
+    return row
 
 
 def list_accounts(db: sqlite3.Connection) -> list[dict]:
@@ -118,6 +126,7 @@ def main(args: list[str]) -> None:
             set_role(db, row["id"], "admin")
         else:
             create(db, args[0], password, "admin")
+        activity.write(db, "(server command)", "Reset account to administrator", args[0])
     print(f"{args[0]} is an administrator with the new password.")
 
 

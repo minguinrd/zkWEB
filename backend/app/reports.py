@@ -24,6 +24,8 @@ FROM punches p LEFT JOIN people n USING (user_id)
 WHERE {} GROUP BY p.user_id, day ORDER BY day DESC, name, p.user_id
 """
 
+ACTIVITY = "SELECT at, username, action, detail FROM activity WHERE {} ORDER BY id DESC"
+
 # The state key pressed on the K20; it records 255 when nobody presses one.
 STATES = ["Check-in", "Check-out", "Break out", "Break in", "Overtime in", "Overtime out"]
 NO_STATE = 255
