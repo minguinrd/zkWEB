@@ -38,8 +38,16 @@ class InvalidUser(Exception):
     pass
 
 
+def _users(conn: Any) -> list[Any]:
+    """pyzk returns [] on a bad reply; writing after that would overwrite slot 1."""
+    users = conn.get_users()
+    if len(users) != conn.users:
+        raise DeviceError(f"Incomplete read: got {len(users)} of {conn.users} users.")
+    return users
+
+
 def _find(conn: Any, user_id: str) -> Any:
-    for user in conn.get_users():
+    for user in _users(conn):
         if user.user_id == user_id:
             return user
     raise UserNotFound(f"No user with ID {user_id} on the K20.")
@@ -97,7 +105,7 @@ class K20:
 
     def list_users(self) -> list[dict]:
         with self.session() as conn:
-            users = conn.get_users()
+            users = _users(conn)
             templates = conn.get_templates()
         fingers: dict[int, list[int]] = {}
         for template in templates:
@@ -116,7 +124,7 @@ class K20:
 
     def create_user(self, user_id: str, name: str, card: int, pin: str, is_admin: bool) -> None:
         with self.session() as conn:
-            if any(u.user_id == user_id for u in conn.get_users()):
+            if any(u.user_id == user_id for u in _users(conn)):
                 raise UserExists(f"ID {user_id} is already in use on the K20.")
             _check_lengths(conn, name, pin)
             conn.set_user(

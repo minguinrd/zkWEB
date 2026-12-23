@@ -1,6 +1,6 @@
 import pytest
 
-from app.device import InvalidUser, UserExists, UserNotFound
+from app.device import DeviceError, InvalidUser, UserExists, UserNotFound
 
 
 def find(fake, user_id):
@@ -64,3 +64,13 @@ def test_delete_user(k20, fake):
 def test_delete_missing_user(k20):
     with pytest.raises(UserNotFound):
         k20.delete_user("999")
+
+
+def test_unreadable_user_list_never_overwrites_someone(k20, fake, monkeypatch):
+    # pyzk returns [] on a bad reply, while conn.users still holds the real count.
+    before = list(fake.get_users())
+    fake.next_uid = 1
+    monkeypatch.setattr(fake, "get_users", lambda: [])
+    with pytest.raises(DeviceError, match="0 of 3"):
+        k20.create_user("50", name="Eva", card=0, pin="", is_admin=False)
+    assert fake._users == before

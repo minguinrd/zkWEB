@@ -1,9 +1,11 @@
 import pytest
+from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.db import connect_db
 from app.device import K20
 from app.fake_zk import FakeZK
+from app.main import create_app
 
 
 @pytest.fixture
@@ -31,3 +33,15 @@ def db(settings):
     conn = connect_db(settings.db_path)
     yield conn
     conn.close()
+
+
+@pytest.fixture
+def anon(settings, k20):
+    return TestClient(create_app(settings, k20))
+
+
+@pytest.fixture
+def client(anon, settings):
+    response = anon.post("/api/login", json={"password": settings.admin_password})
+    assert response.status_code == 204
+    return anon
