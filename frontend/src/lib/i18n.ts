@@ -38,8 +38,8 @@ const ES = {
   // Dashboard
   'Sync now': 'Sincronizar ahora',
   'Syncing…': 'Sincronizando…',
-  '1 new punch': '1 marcación nueva',
-  '{count} new punches': '{count} marcaciones nuevas',
+  '1 new punch': '1 ponche nuevo',
+  '{count} new punches': '{count} ponches nuevos',
   Online: 'En línea',
   Busy: 'Ocupado',
   Offline: 'Sin conexión',
@@ -47,12 +47,12 @@ const ES = {
   'The last sync failed': 'La última sincronización falló',
   'The K20 is {used}% full': 'El K20 está lleno al {used}%',
   'Once it is full it may stop recording punches. Check that there is a recent backup, then clear the punches on the Device page.':
-    'Cuando se llene, puede dejar de registrar marcaciones. Compruebe que hay una copia de seguridad reciente y luego borre las marcaciones en la página Dispositivo.',
+    'Cuando se llene, puede dejar de registrar ponches. Compruebe que hay una copia de seguridad reciente y luego borre los ponches en la página Dispositivo.',
   'Backups are not running': 'No se están haciendo copias de seguridad',
   'Check that the backup folder exists and that the app can write to it.':
     'Compruebe que la carpeta de copias existe y que la aplicación puede escribir en ella.',
   History: 'Historial',
-  'Stored punches': 'Marcaciones guardadas',
+  'Stored punches': 'Ponches guardados',
   'Last sync': 'Última sincronización',
   'Last backup': 'Última copia de seguridad',
   Name: 'Nombre',
@@ -60,7 +60,7 @@ const ES = {
   Firmware: 'Firmware',
   Clock: 'Reloj',
   Unknown: 'Desconocido',
-  'Punches on device': 'Marcaciones en el dispositivo',
+  'Punches on device': 'Ponches en el dispositivo',
   '{count} of {capacity} ({used}%)': '{count} de {capacity} ({used}%)',
   Fingerprints: 'Huellas',
   Backups: 'Copias de seguridad',
@@ -88,7 +88,7 @@ const ES = {
   'No. {list}': 'N.º {list}',
   None: 'Ninguna',
   'This removes the person and their fingerprints from the K20. Their punch history is kept here.':
-    'Esto quita del K20 a la persona y sus huellas. Su historial de marcaciones se conserva aquí.',
+    'Esto quita del K20 a la persona y sus huellas. Su historial de ponches se conserva aquí.',
   '{name} deleted from the K20': '{name} se eliminó del K20',
   '{name} saved on the K20': '{name} se guardó en el K20',
   'A number of up to 9 digits that does not start with 0':
@@ -111,15 +111,15 @@ const ES = {
   'Print or PDF': 'Imprimir o PDF',
   'Export CSV': 'Exportar CSV',
   'Export Excel': 'Exportar Excel',
-  'No punches match.': 'Ninguna marcación coincide.',
+  'No punches match.': 'Ningún ponche coincide.',
   Time: 'Fecha y hora',
   'State on device': 'Estado en el dispositivo',
   'Daily report': 'Reporte diario',
   Date: 'Fecha',
-  First: 'Primera',
-  Last: 'Última',
-  'Hours between': 'Horas entre ambas',
-  'All punches': 'Todas las marcaciones',
+  First: 'Primero',
+  Last: 'Último',
+  'Hours between': 'Horas entre ambos',
+  'All punches': 'Todos los ponches',
 
   // Device
   "Copies the server's date and time to the K20.":
@@ -131,17 +131,17 @@ const ES = {
     'El K20 no está disponible durante un minuto aproximadamente.',
   'Restart the K20?': '¿Reiniciar el K20?',
   'Nobody can punch in or out until it finishes restarting.':
-    'Nadie puede marcar hasta que termine de reiniciarse.',
+    'Nadie puede ponchar hasta que termine de reiniciarse.',
   'The K20 is restarting': 'El K20 se está reiniciando',
-  'Punches on the device': 'Marcaciones en el dispositivo',
+  'Punches on the device': 'Ponches en el dispositivo',
   'Frees memory on the K20. Every punch is saved here first; if that fails, nothing is cleared.':
-    'Libera memoria en el K20. Primero se guardan aquí todas las marcaciones; si eso falla, no se borra nada.',
-  'Clear punches': 'Borrar marcaciones',
-  'Clear all punches from the K20?': '¿Borrar todas las marcaciones del K20?',
+    'Libera memoria en el K20. Primero se guardan aquí todos los ponches; si eso falla, no se borra nada.',
+  'Clear punches': 'Borrar ponches',
+  'Clear all punches from the K20?': '¿Borrar todos los ponches del K20?',
   'They are saved here first, but the K20 cannot get them back.':
-    'Primero se guardan aquí, pero el K20 no puede recuperarlas.',
+    'Primero se guardan aquí, pero el K20 no puede recuperarlos.',
   CLEAR: 'BORRAR',
-  '{count} punches cleared from the K20': '{count} marcaciones borradas del K20',
+  '{count} punches cleared from the K20': '{count} ponches borrados del K20',
 
   // Accounts
   Viewer: 'Consulta',
@@ -150,7 +150,7 @@ const ES = {
   'Add account': 'Agregar cuenta',
   'Edit account': 'Editar cuenta',
   'People who can log in to this app. Viewers see and export attendance. Operators can also sync and manage ordinary K20 users. Administrators can do everything. The people who punch on the K20 are on the Users page.':
-    'Personas que pueden iniciar sesión en esta aplicación. Consulta ve y exporta la asistencia. Operador también puede sincronizar y gestionar los usuarios normales del K20. Administrador puede hacer todo. Las personas que marcan en el K20 están en la página Usuarios.',
+    'Personas que pueden iniciar sesión en esta aplicación. Consulta ve y exporta la asistencia. Operador también puede sincronizar y gestionar los usuarios normales del K20. Administrador puede hacer todo. Las personas que ponchan en el K20 están en la página Usuarios.',
   'They are logged out at once and can no longer log in.':
     'Su sesión se cierra de inmediato y ya no podrá iniciar sesión.',
   'Account {name} deleted': 'Cuenta {name} eliminada',

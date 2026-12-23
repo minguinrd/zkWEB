@@ -80,7 +80,7 @@ def test_status_errors(spanish, fake, db):
     fake.offline = True
     status = spanish.get("/api/status").json()
     assert status["error"].startswith("No se pudo conectar con el K20 (")
-    assert status["last_error"] == "Lectura incompleta: se recibieron 3 de 20 marcaciones."
+    assert status["last_error"] == "Lectura incompleta: se recibieron 3 de 20 ponches."
 
 
 def test_activity(spanish, db):
@@ -109,7 +109,7 @@ def test_activity(spanish, db):
         ),
         ("Usuario del K20 editado", "Eva (50): sin cambios"),
         ("Usuario del K20 eliminado (sin confirmar por el K20)", "ID 2"),
-        ("Marcaciones borradas del K20", "20 marcaciones"),
+        ("Ponches borrados del K20", "20 ponches"),
         ("Usuario del K20 agregado", "Card, viewer (7)"),
         ("Cuenta restablecida como administrador", "olga"),
     ]
@@ -125,17 +125,17 @@ def test_exports_and_states(spanish, db):
     csv = spanish.get("/api/punches.csv?from=2026-01-05")
     assert csv.text.splitlines()[0] == "\ufeffID,Nombre,Fecha,Hora,Estado,Código de verificación"
     assert ",Entrada," in csv.text
-    assert 'filename="marcaciones_desde-2026-01-05.csv"' in csv.headers["content-disposition"]
+    assert 'filename="ponches_desde-2026-01-05.csv"' in csv.headers["content-disposition"]
     book = openpyxl.load_workbook(io.BytesIO(spanish.get("/api/daily.xlsx").content))
     header = [c.value for c in book.active[1]]
     assert header == [
         "ID",
         "Nombre",
         "Fecha",
-        "Primera",
-        "Última",
+        "Primero",
+        "Último",
         "Horas",
-        "Todas las marcaciones",
+        "Todos los ponches",
     ]
     page = spanish.get("/api/daily.html").text
     assert '<html lang="es">' in page

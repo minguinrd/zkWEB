@@ -58,7 +58,7 @@ ES = {
         "Lectura incompleta: se recibieron {a} de {b} usuarios."
     ),
     "Incomplete read: got {a} of {b} punches.": (
-        "Lectura incompleta: se recibieron {a} de {b} marcaciones."
+        "Lectura incompleta: se recibieron {a} de {b} ponches."
     ),
     # From pydantic, for values the forms let through
     "String should have at least {a} character": "Debe tener al menos {a} carácter",
@@ -80,8 +80,8 @@ ES = {
     "Downloaded backup": "Copia de seguridad descargada",
     "Set K20 clock": "Reloj del K20 ajustado",
     "Restarted K20": "K20 reiniciado",
-    "Cleared punches from K20": "Marcaciones borradas del K20",
-    "{a} punches": "{a} marcaciones",
+    "Cleared punches from K20": "Ponches borrados del K20",
+    "{a} punches": "{a} ponches",
     "no changes": "sin cambios",
     "password": "contraseña",
     "name was {a}": "antes se llamaba {a}",
@@ -99,17 +99,17 @@ ES = {
     "Overtime in": "Entrada de horas extra",
     "Overtime out": "Salida de horas extra",
     "Code {a}": "Código {a}",
-    "Punches": "Marcaciones",
+    "Punches": "Ponches",
     "Daily attendance": "Asistencia diaria",
     "Name": "Nombre",
     "Date": "Fecha",
     "Time": "Hora",
     "State": "Estado",
     "Verify code": "Código de verificación",
-    "First": "Primera",
-    "Last": "Última",
+    "First": "Primero",
+    "Last": "Último",
     "Hours": "Horas",
-    "All punches": "Todas las marcaciones",
+    "All punches": "Todos los ponches",
     "All dates": "Todas las fechas",
     "from": "desde",
     "to": "hasta",
@@ -117,7 +117,7 @@ ES = {
     "{a} rows are too many to print. Choose a shorter period or one person.": (
         "{a} filas son demasiadas para imprimir. Elija un período más corto o una sola persona."
     ),
-    "punches": "marcaciones",  # file names
+    "punches": "ponches",  # file names
     "daily": "asistencia-diaria",
 }
 PATTERNS = [

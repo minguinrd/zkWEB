@@ -35,9 +35,9 @@ test('shows the app in Spanish, with a switch to English', async () => {
   expect(await screen.findByRole('link', { name: 'Usuarios' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'English' })).toBeVisible()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Borrar marcaciones' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Borrar ponches' }))
   await userEvent.type(await screen.findByLabelText('Escriba BORRAR para confirmar'), 'BORRAR')
-  await userEvent.click(screen.getByRole('button', { name: 'Borrar marcaciones' }))
-  expect(await screen.findByText('1 marcaciones borradas del K20')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Borrar ponches' }))
+  expect(await screen.findByText('1 ponches borrados del K20')).toBeVisible()
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ confirm: 'CLEAR' })
 })
