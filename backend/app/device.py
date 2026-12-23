@@ -79,7 +79,13 @@ class K20:
         if not self._lock.acquire(timeout=self._lock_timeout):
             raise DeviceBusy("The K20 is busy with another operation. Try again shortly.")
         try:
-            conn = self._factory().connect()
+            try:
+                conn = self._factory().connect()
+            except PYZK_ERRORS as exc:
+                raise DeviceError(
+                    f"Could not connect to the K20 ({exc}). Check that it is on and that "
+                    "DEVICE_IP and DEVICE_COMM_KEY are right."
+                ) from exc
             try:
                 if lock_terminal:
                     conn.disable_device()

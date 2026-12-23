@@ -84,3 +84,10 @@ def test_eight_byte_records_are_refused(make, db):
         clear_punches(k20, db)
     assert stored(db) == []
     assert len(terminal.punches) == 4
+
+
+def test_unreachable_terminal_gives_a_useful_message(make):
+    terminal, k20 = make()
+    terminal.close()
+    with pytest.raises(DeviceError, match="Could not connect to the K20.*DEVICE_IP"):
+        k20.info()
