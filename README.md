@@ -62,3 +62,9 @@ docker compose up -d
 ```
 
 `docker compose down -v` deletes the stored history. Backups are not touched.
+
+## License
+
+The code in this repository is under the [MIT license](LICENSE). It depends on
+[pyzk](https://github.com/fananimi/pyzk), which is under GPL-2.0, so check that license before
+distributing the two together, for example as a built Docker image.
