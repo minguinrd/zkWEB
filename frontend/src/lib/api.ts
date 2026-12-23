@@ -1,0 +1,70 @@
+export type Status = {
+  online: boolean
+  device: {
+    name: string
+    serial: string
+    firmware: string
+    time: string
+    users: number
+    punches: number
+    fingers: number
+  } | null
+  error: string | null
+  stored_punches: number
+  last_success: string | null
+  last_error: string | null
+}
+
+export type DeviceUser = {
+  user_id: string
+  name: string
+  card: number
+  is_admin: boolean
+  has_pin: boolean
+  fingers: number[]
+}
+
+export type Person = { user_id: string; name: string }
+
+export type Punch = Person & { timestamp: string; status: number; punch: number }
+
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** FastAPI sends a string, or a list of {msg} for invalid fields. */
+async function errorMessage(response: Response): Promise<string> {
+  const body = await response.json().catch(() => null)
+  if (typeof body?.detail === 'string') return body.detail
+  if (Array.isArray(body?.detail)) return body.detail.map((d: { msg: string }) => d.msg).join('. ')
+  return `The server answered with error ${response.status}.`
+}
+
+export async function api<T = void>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, init)
+  } catch {
+    throw new ApiError(0, 'Cannot reach the zkWEB server.')
+  }
+  if (response.status === 401 && path !== '/api/login') window.location.assign('/login')
+  if (!response.ok) throw new ApiError(response.status, await errorMessage(response))
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
+export function send<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  return api<T>(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+/** Device times are local to the K20. Show them as stored; never convert time zones. */
+export const showTime = (iso: string | null) => (iso ? iso.replace('T', ' ') : 'Never')
