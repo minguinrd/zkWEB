@@ -1,4 +1,7 @@
+from datetime import datetime
+
 import pytest
+from zk.attendance import Attendance
 
 from app.device import DeviceError
 from app.sync import clear_punches, sync
@@ -102,3 +105,35 @@ def test_blank_name_on_device_keeps_the_stored_name(k20, fake, db):
     fake.set_user(uid=1, name="NN-1", user_id="1")  # what pyzk returns for a blank name
     sync(k20, db)
     assert db.execute("SELECT name FROM people WHERE user_id='1'").fetchone()[0] == "Ana Torres"
+
+
+def test_terminal_is_locked_only_when_the_punch_count_changed(k20, fake, db, monkeypatch):
+    locks = []
+    monkeypatch.setattr(fake, "disable_device", lambda: locks.append(1))
+    sync(k20, db)
+    assert len(locks) == 1
+    db.execute("UPDATE sync_state SET last_success = NULL")
+    fake.set_user(uid=1, name="Ana T", user_id="1")
+    assert sync(k20, db) == 0
+    assert len(locks) == 1
+    # the short check still counts as a sync, and still picks up names
+    assert db.execute("SELECT last_success FROM sync_state").fetchone()[0]
+    assert db.execute("SELECT name FROM people WHERE user_id='1'").fetchone()[0] == "Ana T"
+
+    fake._punches.append(Attendance("1", datetime(2026, 1, 5, 8), 1, 0))
+    assert sync(k20, db) == 1
+    assert len(locks) == 2
+
+
+def test_failed_read_is_retried_in_full(k20, fake, db):
+    fake.drop_records = 5
+    with pytest.raises(DeviceError):
+        sync(k20, db)
+    fake.drop_records = 0
+    assert sync(k20, db) == 5
+
+
+def test_punches_after_a_clear_are_synced(k20, fake, db):
+    clear_punches(k20, db)
+    fake._punches = [Attendance("1", datetime(2026, 1, 5, 8, i), 1, 0) for i in range(20)]
+    assert sync(k20, db) == 20

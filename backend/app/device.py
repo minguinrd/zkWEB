@@ -69,6 +69,8 @@ class K20:
         self._factory = factory
         self._lock_timeout = lock_timeout
         self._lock = Lock()
+        # Punches the terminal held at the last full sync; None forces a full one.
+        self.synced_punches: int | None = None
 
     @contextmanager
     def session(self, lock_terminal: bool = False, wait: float | None = None) -> Iterator[Any]:

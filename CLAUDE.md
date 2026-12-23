@@ -38,6 +38,8 @@ Everything: `docker compose up --build -d` with a `.env` made from `.env.example
 - `backend/app/sync.py` copies punches into SQLite, from a background loop and from "Sync now".
   Attendance pages read only SQLite, so they work with the K20 offline. The Users page reads the
   device live.
+- A sync first compares the device's punch count with `K20.synced_punches` and locks the terminal for
+  a full read only if it changed.
 - Clearing runs in the same locked session as its sync, after the commit, and only if the number
   of punches read equals the number the device reports. Keep that order.
 - `people` rows are never deleted: they give names to the punches of deleted users.

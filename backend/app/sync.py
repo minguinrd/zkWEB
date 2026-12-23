@@ -13,6 +13,16 @@ from app.device import K20, DeviceError
 log = logging.getLogger(__name__)
 
 
+def _save_names(users: list[Any], db: sqlite3.Connection) -> None:
+    db.executemany(
+        "INSERT INTO people VALUES (?, ?) "
+        "ON CONFLICT (user_id) DO UPDATE SET name = excluded.name "
+        # pyzk's stand-in for a blank name
+        "WHERE excluded.name != 'NN-' || user_id",
+        [(u.user_id, u.name) for u in users],
+    )
+
+
 def _copy_punches(conn: Any, db: sqlite3.Connection) -> int:
     """Save everything the device returns, then fail if it returned less than it holds."""
     users = conn.get_users()
@@ -28,36 +38,45 @@ def _copy_punches(conn: Any, db: sqlite3.Connection) -> int:
         [(p.user_id, p.timestamp.isoformat(), p.status, p.punch) for p in dated],
     )
     new = db.total_changes - before
-    db.executemany(
-        "INSERT INTO people VALUES (?, ?) "
-        "ON CONFLICT (user_id) DO UPDATE SET name = excluded.name "
-        # pyzk's stand-in for a blank name
-        "WHERE excluded.name != 'NN-' || user_id",
-        [(u.user_id, u.name) for u in users],
-    )
+    _save_names(users, db)
     db.commit()
     if len(punches) != conn.records:
         raise DeviceError(f"Incomplete read: got {len(punches)} of {conn.records} punches.")
     return new
 
 
+def _mark_success(db: sqlite3.Connection) -> None:
+    now = datetime.now().isoformat(timespec="seconds")
+    db.execute("UPDATE sync_state SET last_success = ?, last_error = NULL", (now,))
+    db.commit()
+
+
 def _run(k20: K20, db: sqlite3.Connection, clear: bool) -> tuple[int, int]:
     start = monotonic()
     try:
+        # Reading the punches locks the terminal for seconds, so first see if there are any new.
+        if not clear and k20.synced_punches is not None:
+            with k20.session() as conn:
+                users = conn.get_users()
+                held = conn.records
+            if held == k20.synced_punches:
+                _save_names(users, db)
+                _mark_success(db)
+                return 0, held
         # Locked so that no punch lands between the read and the count or the clear.
         with k20.session(lock_terminal=True) as conn:
+            k20.synced_punches = None
             new = _copy_punches(conn, db)
             held = conn.records
             if clear and held:
                 conn.clear_attendance()
+            k20.synced_punches = 0 if clear else held
     except DeviceError as exc:
         db.execute("UPDATE sync_state SET last_error = ?", (str(exc),))
         db.commit()
         raise
     log.info("synced: %d new of %d punches in %.1f s", new, held, monotonic() - start)
-    now = datetime.now().isoformat(timespec="seconds")
-    db.execute("UPDATE sync_state SET last_success = ?, last_error = NULL", (now,))
-    db.commit()
+    _mark_success(db)
     return new, held
 
 

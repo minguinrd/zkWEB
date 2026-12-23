@@ -70,6 +70,7 @@ class FakeZK:
         return True
 
     def get_users(self):
+        self.read_sizes()
         self.next_uid = max((u.uid for u in self._users), default=0) + 1
         return list(self._users)
 
