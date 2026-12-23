@@ -28,7 +28,7 @@ const device = {
 }
 
 test('offline device still shows the error and stored history', async () => {
-  mockApi({ 'GET /api/status': offline })
+  mockApi({ 'GET /api/backups': [], 'GET /api/status': offline })
   renderPage(<Dashboard />)
   expect(await screen.findByText('Offline')).toBeVisible()
   expect(screen.getByText(/timed out/)).toBeVisible()
@@ -37,7 +37,7 @@ test('offline device still shows the error and stored history', async () => {
 })
 
 test('sync now reports how many punches are new', async () => {
-  const calls = mockApi({ 'GET /api/status': offline, 'POST /api/sync': { new: 3 } })
+  const calls = mockApi({ 'GET /api/backups': [], 'GET /api/status': offline, 'POST /api/sync': { new: 3 } })
   renderPage(<Dashboard />)
   await userEvent.click(await screen.findByRole('button', { name: 'Sync now' }))
   expect(await screen.findByText('3 new punches')).toBeVisible()
@@ -46,6 +46,7 @@ test('sync now reports how many punches are new', async () => {
 
 test('a failed sync shows the reason', async () => {
   mockApi({
+    'GET /api/backups': [],
     'GET /api/status': offline,
     'POST /api/sync': Response.json({ detail: 'The K20 is busy' }, { status: 503 }),
   })
@@ -55,28 +56,39 @@ test('a failed sync shows the reason', async () => {
 })
 
 test('warns when the device is nearly full', async () => {
-  mockApi({ 'GET /api/status': { ...offline, online: true, error: null, device } })
+  mockApi({ 'GET /api/backups': [], 'GET /api/status': { ...offline, online: true, error: null, device } })
   renderPage(<Dashboard />)
   expect(await screen.findByText('The K20 is 86% full')).toBeVisible()
 })
 
 test('no warning while there is room', async () => {
   const roomy = { ...device, punches: 100 }
-  mockApi({ 'GET /api/status': { ...offline, online: true, error: null, device: roomy } })
+  mockApi({ 'GET /api/backups': [], 'GET /api/status': { ...offline, online: true, error: null, device: roomy } })
   renderPage(<Dashboard />)
   expect(await screen.findByText('100 of 50000 (0%)')).toBeVisible()
   expect(screen.queryByText(/% full/)).toBeNull()
 })
 
 test('warns when backups stop', async () => {
-  mockApi({ 'GET /api/status': { ...offline, last_backup: null, backup_overdue: true } })
+  mockApi({ 'GET /api/backups': [], 'GET /api/status': { ...offline, last_backup: null, backup_overdue: true } })
   renderPage(<Dashboard />)
   expect(await screen.findByText('Backups are not running')).toBeVisible()
 })
 
 test('a busy device is not shown as offline', async () => {
-  mockApi({ 'GET /api/status': { ...offline, busy: true } })
+  mockApi({ 'GET /api/backups': [], 'GET /api/status': { ...offline, busy: true } })
   renderPage(<Dashboard />)
   expect(await screen.findByText('Busy')).toBeVisible()
   expect(screen.queryByText('Offline')).toBeNull()
+})
+
+test('lists backups to download', async () => {
+  mockApi({
+    'GET /api/status': offline,
+    'GET /api/backups': [{ date: '2026-12-23', size: 4_096_000 }],
+  })
+  renderPage(<Dashboard />)
+  const link = await screen.findByRole('link', { name: 'Download backup from 2026-12-23' })
+  expect(link).toHaveAttribute('href', '/api/backups/2026-12-23.db')
+  expect(screen.getByText('4.1 MB')).toBeVisible()
 })

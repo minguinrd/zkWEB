@@ -19,6 +19,8 @@ export type Status = {
   last_error: string | null
 }
 
+export type Backup = { date: string; size: number }
+
 export type DeviceUser = {
   user_id: string
   name: string

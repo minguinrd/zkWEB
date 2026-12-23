@@ -11,8 +11,12 @@ from app.db import connect_db
 
 log = logging.getLogger(__name__)
 
-KEEP = 30
+KEEP = 5
 CHECK_SECONDS = 60 * 60
+
+
+def backup_file(settings: Settings, day: date) -> Path:
+    return Path(settings.backup_path) / f"zkweb-{day}.db"
 
 
 def _files(settings: Settings) -> list[Path]:
@@ -25,18 +29,25 @@ def _punches(path: Path) -> int:
         return db.execute("SELECT count(*) FROM punches").fetchone()[0]
 
 
+def list_backups(settings: Settings) -> list[dict]:
+    """Backups, newest first."""
+    return [
+        {"date": date.fromisoformat(f.stem.removeprefix("zkweb-")), "size": f.stat().st_size}
+        for f in reversed(_files(settings))
+    ]
+
+
 def last_backup(settings: Settings) -> date | None:
-    files = _files(settings)
-    return date.fromisoformat(files[-1].stem.removeprefix("zkweb-")) if files else None
+    backups = list_backups(settings)
+    return backups[0]["date"] if backups else None
 
 
 def backup(settings: Settings, today: date) -> None:
     """Write today's backup if there is none yet, then drop the oldest beyond KEEP."""
-    folder = Path(settings.backup_path)
-    target = folder / f"zkweb-{today}.db"
+    target = backup_file(settings, today)
     if target.exists():
         return
-    partial = folder / "zkweb.partial"
+    partial = target.with_name("zkweb.partial")
     partial.unlink(missing_ok=True)
     with closing(connect_db(settings.db_path)) as db:
         db.execute("VACUUM INTO ?", (str(partial),))

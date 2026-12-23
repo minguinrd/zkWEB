@@ -55,3 +55,7 @@ def test_leftover_partial_file_does_not_block(settings, folder):
     (folder / "zkweb.partial").write_text("junk")
     backup(settings, date(2026, 1, 5))
     assert last_backup(settings) == date(2026, 1, 5)
+
+
+def test_five_backups_are_kept():
+    assert KEEP == 5

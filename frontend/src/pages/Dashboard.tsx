@@ -4,10 +4,11 @@ import { LoadError } from '@/components/LoadError'
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api, send, showTime, type Status } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { api, send, showTime, type Backup, type Status } from '@/lib/api'
 
 function Facts({ title, facts }: { title: string; facts: [string, string | number][] }) {
   return (
@@ -24,6 +25,40 @@ function Facts({ title, facts }: { title: string; facts: [string, string | numbe
             </div>
           ))}
         </dl>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Backups() {
+  const backups = useQuery({ queryKey: ['backups'], queryFn: () => api<Backup[]>('/api/backups') })
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Backups</CardTitle>
+        <CardDescription>
+          One a day, and the last 5 are kept on this server. Download one now and then to keep a copy
+          elsewhere. They contain names and attendance.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2 text-sm">
+        {backups.isPending && <Skeleton className="h-8" />}
+        {backups.error && <LoadError error={backups.error} onRetry={() => backups.refetch()} />}
+        {backups.data?.length === 0 && <p>No backups yet.</p>}
+        {backups.data?.map(({ date, size }) => (
+          <div key={date} className="flex items-center gap-4">
+            <span className="flex-1">{date}</span>
+            <span className="text-muted-foreground">{(size / 1_000_000).toFixed(1)} MB</span>
+            <a
+              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+              href={`/api/backups/${date}.db`}
+              download
+              aria-label={`Download backup from ${date}`}
+            >
+              Download
+            </a>
+          </div>
+        ))}
       </CardContent>
     </Card>
   )
@@ -121,6 +156,7 @@ export function Dashboard() {
               />
             )}
           </div>
+          <Backups />
         </>
       )}
     </>

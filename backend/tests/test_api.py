@@ -1,3 +1,4 @@
+import sqlite3
 import time
 from datetime import date
 
@@ -19,6 +20,8 @@ PROTECTED = [
     ("GET", "/api/punches"),
     ("GET", "/api/punches.csv"),
     ("GET", "/api/daily"),
+    ("GET", "/api/backups"),
+    ("GET", "/api/backups/2026-01-05.db"),
     ("POST", "/api/device/time"),
     ("POST", "/api/device/restart"),
     ("POST", "/api/device/clear-punches"),
@@ -187,3 +190,27 @@ def test_busy_is_not_reported_as_offline(client, k20, monkeypatch):
     with k20.session():
         status = client.get("/api/status").json()
     assert (status["online"], status["busy"]) == (False, True)
+
+
+def test_backups_can_be_listed_and_downloaded(client, settings, tmp_path):
+    client.post("/api/sync")
+    folder = tmp_path / "backups"
+    assert client.get("/api/backups").json() == []
+    folder.mkdir()
+    for day in (date(2026, 1, 5), date(2026, 1, 6)):
+        backup(settings, day)
+    listed = client.get("/api/backups").json()
+    assert [b["date"] for b in listed] == ["2026-01-06", "2026-01-05"]
+    assert listed[0]["size"] == (folder / "zkweb-2026-01-06.db").stat().st_size
+
+    response = client.get("/api/backups/2026-01-06.db")
+    assert 'filename="zkweb-2026-01-06.db"' in response.headers["content-disposition"]
+    copy = tmp_path / "downloaded.db"
+    copy.write_bytes(response.content)
+    assert sqlite3.connect(copy).execute("SELECT count(*) FROM punches").fetchone()[0] == 20
+
+
+def test_only_backups_can_be_downloaded(client):
+    assert client.get("/api/backups/2026-01-07.db").status_code == 404
+    assert client.get("/api/backups/..%2Ftest.db").status_code in (404, 422)
+    assert client.get("/api/backups/test.db").status_code == 422

@@ -47,10 +47,10 @@ that your browser can save as PDF (up to 10,000 rows).
 
 ## Backups
 
-The app writes one backup a day to `BACKUP_DIR` (default `./backups`) and keeps the last 30. The
-Dashboard warns if they stop. A backup on the same disk does not survive that disk failing, so
-point `BACKUP_DIR` at another disk or copy the files elsewhere. They contain names and attendance
-but no PINs or fingerprints. If the history ever shrinks, old backups are no longer deleted.
+The app writes one backup a day to `BACKUP_DIR` (default `./backups`) and keeps the last 5. The
+Dashboard lists them for download and warns if they stop. They do not survive this server's disk
+failing, so download one now and then and keep it elsewhere. They contain names and attendance but no
+PINs or fingerprints. If the history ever shrinks, old backups are no longer deleted.
 
 To restore one (this replaces the current history):
 

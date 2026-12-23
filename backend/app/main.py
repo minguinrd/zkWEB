@@ -8,12 +8,12 @@ from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import reports
-from app.backup import backup_loop, last_backup
+from app.backup import backup_file, backup_loop, last_backup, list_backups
 from app.config import Settings, load_settings
 from app.db import connect_db
 from app.device import K20, DeviceBusy, DeviceError, InvalidUser, UserExists, UserNotFound, make_k20
@@ -237,6 +237,19 @@ def export(
         media_type="text/csv" if ext == "csv" else XLSX,
         headers={"Content-Disposition": f'attachment; filename="{name}.{ext}"'},
     )
+
+
+@private.get("/backups")
+def backups(request: Request) -> list[dict]:
+    return list_backups(request.app.state.settings)
+
+
+@private.get("/backups/{day}.db")
+def download_backup(day: date, request: Request) -> FileResponse:
+    file = backup_file(request.app.state.settings, day)
+    if not file.is_file():
+        raise HTTPException(404, f"There is no backup from {day}.")
+    return FileResponse(file, filename=file.name)
 
 
 @private.post("/device/time", status_code=204)
