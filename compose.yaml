@@ -2,7 +2,10 @@ name: zkweb
 
 services:
   api:
-    build: backend
+    build:
+      context: backend
+      additional_contexts:
+        root: .
     restart: unless-stopped
     env_file: .env
     environment:
@@ -19,7 +22,10 @@ services:
       start_interval: 1s
 
   web:
-    build: frontend
+    build:
+      context: frontend
+      additional_contexts:
+        root: .
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-8080}:80"
