@@ -108,6 +108,9 @@ docker compose up -d
 
 ## License
 
-The code in this repository is under the [MIT license](LICENSE). It depends on
-[pyzk](https://github.com/fananimi/pyzk), which is under GPL-2.0, so check that license before
-distributing the two together, for example as a built Docker image.
+Copyright (C) 2026 Dom Hernandez
+
+zkWEB is free software: you can redistribute it and/or modify it under the terms of the
+[GNU General Public License](LICENSE), version 2 or (at your option) any later version. It comes
+with no warranty. [pyzk](https://github.com/fananimi/pyzk), which it depends on, is also under the
+GPL, version 2.
